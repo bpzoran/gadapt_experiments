@@ -14,6 +14,7 @@ from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.runners.gadapt_experiment import execute_gadapt_experiment
 from research_experiments.runners.pygad_experiment import execute_pygad_experiment
 from research_experiments.runners.scipy_de_experiment import execute_scipy_de_experiment
+from research_experiments.runners.cmaes_experiment import execute_cmaes_experiment
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.experiment_utils import transform_function_string, get_fitness_range, summarize_ga, \
     number_of_generations_for_performance_check
@@ -123,6 +124,36 @@ class Experiment:
             )
             min_cost_per_generations_per_run_per_mutation_type[mutation_type] = min_cost_per_generations_per_run
             average_generations[mutation_type] = average_number_of_iterations
+
+        if self.app_settings.cmaes_enabled:
+            ##### CMA-ES OPTIMIZATION ###############
+            mutation_type = "cma-es"
+            optimization_name = f"{self.experiment_name} - {mutation_type}"
+            min_cost_per_generations_per_run, final_min_cost, mean_fitness_per_generation, average_number_of_generations = execute_cmaes_experiment(
+                cost_function=self.f,
+                bounds=[(ab.get("low"), ab.get("high")) for ab in self._args_bounds],
+                optimization_name=optimization_name,
+                result_list=result_list,
+            )
+            final_results.setdefault("Experiment", {})
+            final_results["Experiment"]["Experiment name"] = transform_function_string(self._experiment_name)
+            final_results["Experiment"]["Number of variables"] = len(self._args_bounds)
+            final_results["Experiment"]["Saturation after generations"] = self.app_settings.saturation_criteria
+            avg_number_of_generations_for_performance = number_of_generations_for_performance_check(
+                average_number_of_generations, self.app_settings.percentage_of_generations_for_performance
+            )
+            final_results["Experiment"][mutation_type] = {
+                "Average fitness": f"{final_min_cost:.10f}",
+                f"Average fitness after {avg_number_of_generations_for_performance} generations": f"{mean_fitness_per_generation:.10f}",
+                "Average number of generations": f"{average_number_of_generations:.10f}",
+            }
+            runs[mutation_type] = aggregate_convergence(
+                min_cost_per_generations_per_run,
+                stat=self.app_settings.plot_stat,
+                band=self.app_settings.plot_band,
+            )
+            min_cost_per_generations_per_run_per_mutation_type[mutation_type] = min_cost_per_generations_per_run
+            average_generations[mutation_type] = average_number_of_generations
 
         if self.app_settings.pygad_random_mutation_enabled:
             ##### PyGAD OPTIMIZATION WITH RANDOM MUTATION ###############
@@ -240,6 +271,7 @@ class Experiment:
                     crossover="blending",
                     ensure_unique_individuals = False,
                     normal_distribution_mutation_min_std_dev_decay_generations=self.app_settings.normal_distribution_mutation_min_std_dev_decay_generations,
+                    mutation_focus_generations=5,
                     logging=False)
 
             # Addition of variables with specified ranges and steps
