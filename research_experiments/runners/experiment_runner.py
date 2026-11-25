@@ -2,7 +2,7 @@ import argparse
 from typing import Callable
 
 from research_experiments.utils.exp_logging import init_logging
-from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
+from research_experiments.settings.experiment_ga_settings import ExperimentGASettings, BUDGET_MODES
 
 def str2bool(v):
     if isinstance(v, bool):
@@ -23,6 +23,12 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--logging_step", type=int, help="Logging step")
     parser.add_argument("--saturation_criteria", type=int, help="Saturation criteria")
     parser.add_argument("--number_of_generations", type=int, help="Number of generations")
+    parser.add_argument("--evaluations_per_variable", type=int,
+                        help="Budget mode evaluations_per_variable: budget B = evaluations_per_variable x number of variables (default 10000)")
+    parser.add_argument("--max_evaluations", type=int,
+                        help="Budget mode fixed_evaluations: budget B = max_evaluations for every number of variables (default 20000)")
+    parser.add_argument("--seed", type=int,
+                        help="Seed of run 0; run i of every strategy uses seed + i. Not set (unseeded runs) by default")
 
     # Floats
     parser.add_argument("--percentage_of_mutation_candidate_solutions", "--percentage_of_mutation_chromosomes", type=float,
@@ -41,6 +47,8 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--log_to_file", type=str2bool, help="Log to file")
     parser.add_argument("--scipy_de_enabled", type=str2bool, help="SciPy differential evolution enabled")
     parser.add_argument("--cmaes_enabled", type=str2bool, help="CMA-ES enabled")
+    parser.add_argument("--cmaes_center_start", type=str2bool,
+                        help="CMA-ES: start at the centre of the bounds (the old behaviour) instead of at a uniformly random point (default false)")
 
     parser.add_argument("--cmaes_sigma_fraction", type=float,
                         help="CMA-ES: the initial standard deviation, as a fraction of the range of the variables")
@@ -57,6 +65,10 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--pygad_parent_selection", type=str,
                         help="Parent selection of the PyGAD strategies: roulette_wheel (as in GAdapt), or a PyGAD type: sss, rws, sus, rank, random, tournament")
     parser.add_argument("--scipy_de_strategy", type=str, help="Strategy of SciPy Differential Evolution, e.g. best1exp")
+    parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
+                        help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
+                             "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "
+                             "In the two budget modes there is no stagnation rule and no generation cap")
     parser.add_argument("--plot_stat", type=str, help="Plot stat")
     parser.add_argument("--plot_band", type=str, help="Plot band")
     parser.add_argument("--csv_path", type=str, help="CSV path")
@@ -78,6 +90,11 @@ def run_experiment(experiment: Callable) -> None:
     if args.logging_step is not None: app_settings.logging_step = args.logging_step
     if args.saturation_criteria is not None: app_settings.saturation_criteria = args.saturation_criteria
     if args.number_of_generations is not None: app_settings.number_of_generations = args.number_of_generations
+    if args.evaluations_per_variable is not None: app_settings.evaluations_per_variable = args.evaluations_per_variable
+    if args.max_evaluations is not None: app_settings.max_evaluations = args.max_evaluations
+    if args.seed is not None: app_settings.seed = args.seed
+    if args.budget_mode is not None: app_settings.budget_mode = args.budget_mode
+    if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start
     
     if args.percentage_of_mutation_candidate_solutions is not None: app_settings.percentage_of_mutation_candidate_solutions = args.percentage_of_mutation_candidate_solutions
     if args.percentage_of_mutation_decision_variables is not None: app_settings.percentage_of_mutation_decision_variables = args.percentage_of_mutation_decision_variables

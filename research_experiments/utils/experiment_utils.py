@@ -127,6 +127,7 @@ def minimal_average_length_per_strategy(data: dict[str, list[list[float]]]) -> f
 def summarize_ga(
     data: StrategyRuns,
     percentage_of_generations_for_performance: float = 10.0,
+    performance_n: int | None = None,
 ) -> Dict[str, Dict[str, Any]]:
     """
     Summarize GA results per strategy.
@@ -134,6 +135,8 @@ def summarize_ga(
     Args:
         data: {strategy: [run1, run2, ...]}, each run = [fitness_gen0, fitness_gen1, ...]
         percentage_of_generations_for_performance: 'n' for metrics over the first n generations.
+        performance_n: if given, 'n' itself (instead of a percentage of the run length). The budget modes pass the
+            number of grid checkpoints within the first 25% of the evaluation budget.
 
     Returns:
         {
@@ -151,8 +154,11 @@ def summarize_ga(
     """
     out: Dict[str, Dict[str, Any]] = {}
     min_average_generations = minimal_average_length_per_strategy(data)
-    avg_generations_for_performance = number_of_generations_for_performance_check(min_average_generations,
-                                                                                  percentage_of_generations_for_performance)
+    if performance_n is not None:
+        avg_generations_for_performance = performance_n
+    else:
+        avg_generations_for_performance = number_of_generations_for_performance_check(min_average_generations,
+                                                                                      percentage_of_generations_for_performance)
     for strategy, runs in data.items():
         # Filter out empty runs
         runs = [r for r in runs if r]  # keep only non-empty lists

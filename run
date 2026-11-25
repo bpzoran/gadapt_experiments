@@ -90,6 +90,9 @@ echo "Experiment complete. Results saved to $RESULTS_DIR"
 #   --num_runs (default: 1000)
 #   --logging_step (default: 50)
 #   --saturation_criteria (default: 20)
+#   --evaluations_per_variable (default: 10000; budget B = this x variables, with --budget_mode evaluations_per_variable)
+#   --max_evaluations (default: 20000; budget B for every dimension, with --budget_mode fixed_evaluations)
+#   --seed (default: not set; run i uses seed + i)
 #
 # **Floats:**
 #   --percentage_of_mutation_candidate_solutions (default: 60)
@@ -107,6 +110,7 @@ echo "Experiment complete. Results saved to $RESULTS_DIR"
 #   --gadapt_diversity_mutation_enabled (default: True)
 #   --pygad_adaptive_mutation_enabled (default: True)
 #   --cmaes_enabled (default: True)
+#   --cmaes_center_start (default: False; CMA-ES starts at a random point, True = centre of the bounds)
 #   --log_to_file (default: True)
 #
 # **Strings:**
@@ -114,6 +118,8 @@ echo "Experiment complete. Results saved to $RESULTS_DIR"
 #   --plot_band (default: "ci")
 #   --pygad_parent_selection (default: "roulette_wheel"; or a PyGAD type: sss, rws, sus, rank, random, tournament)
 #   --scipy_de_strategy (default: "best1exp")
+#   --budget_mode (default: "generations"; or evaluations_per_variable / fixed_evaluations: common evaluation
+#                  budget, no stagnation rule, no generation cap), e.g.: ./run --budget_mode fixed_evaluations
 ####   --csv_path (default: None)
 #   --base_output_dir (default: None, the current directory)
 #

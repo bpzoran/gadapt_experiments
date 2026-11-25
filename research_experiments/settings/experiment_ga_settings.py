@@ -9,6 +9,12 @@ SCIPY_DE_STRATEGIES = (
 )
 
 
+# Termination modes: "generations" is the stagnation rule (saturation_criteria) plus the generation cap
+# (number_of_generations); the other two give every strategy the same budget of cost-function evaluations
+# and no early-stop rule.
+BUDGET_MODES = ("generations", "evaluations_per_variable", "fixed_evaluations")
+
+
 class ExperimentGASettings:
     _instance = None
 
@@ -41,6 +47,11 @@ class ExperimentGASettings:
         cmaes_enabled: bool = True,
         cmaes_sigma_fraction: float = 0.3,
         normal_distribution_mutation_min_std_dev_decay_generations=None,
+        cmaes_center_start: bool = False,
+        budget_mode: str = "generations",
+        evaluations_per_variable: int = 10000,
+        max_evaluations: int = 20000,
+        seed: int | None = None,
         log_to_file: bool = True,
         plot_stat = "mean",
         plot_band = "ci",
@@ -86,6 +97,11 @@ class ExperimentGASettings:
         self._cmaes_enabled_ = None
         self._cmaes_sigma_fraction_ = None
         self._normal_distribution_mutation_min_std_dev_decay_generations_ = None
+        self._cmaes_center_start_ = None
+        self._budget_mode_ = None
+        self._evaluations_per_variable_ = None
+        self._max_evaluations_ = None
+        self._seed_ = None
 
         self._population_size = population_size
         self._percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
@@ -120,6 +136,11 @@ class ExperimentGASettings:
         self._cmaes_enabled = cmaes_enabled
         self._cmaes_sigma_fraction = cmaes_sigma_fraction
         self._normal_distribution_mutation_min_std_dev_decay_generations = normal_distribution_mutation_min_std_dev_decay_generations
+        self.cmaes_center_start = cmaes_center_start
+        self.budget_mode = budget_mode
+        self.evaluations_per_variable = evaluations_per_variable
+        self.max_evaluations = max_evaluations
+        self.seed = seed
         self.backup_settings()
 
         self._initialized = True
@@ -158,6 +179,11 @@ class ExperimentGASettings:
         self._cmaes_enabled_ = self.cmaes_enabled
         self._cmaes_sigma_fraction_ = self.cmaes_sigma_fraction
         self._normal_distribution_mutation_min_std_dev_decay_generations_ = self.normal_distribution_mutation_min_std_dev_decay_generations
+        self._cmaes_center_start_ = self.cmaes_center_start
+        self._budget_mode_ = self.budget_mode
+        self._evaluations_per_variable_ = self.evaluations_per_variable
+        self._max_evaluations_ = self.max_evaluations
+        self._seed_ = self.seed
 
     def restore_settings(self):
         self.population_size = self._population_size_
@@ -193,6 +219,11 @@ class ExperimentGASettings:
         self.cmaes_enabled = self._cmaes_enabled_
         self.cmaes_sigma_fraction = self._cmaes_sigma_fraction_
         self.normal_distribution_mutation_min_std_dev_decay_generations = self._normal_distribution_mutation_min_std_dev_decay_generations_
+        self.cmaes_center_start = self._cmaes_center_start_
+        self.budget_mode = self._budget_mode_
+        self.evaluations_per_variable = self._evaluations_per_variable_
+        self.max_evaluations = self._max_evaluations_
+        self.seed = self._seed_
 
     @property
     def population_size(self) -> int:
@@ -518,6 +549,74 @@ class ExperimentGASettings:
             raise ValueError("normal_distribution_mutation_min_std_dev_decay_generations must be None or a positive number")
         self._normal_distribution_mutation_min_std_dev_decay_generations = value
 
+    @property
+    def cmaes_center_start(self) -> bool:
+        """CMA-ES: start every run at the centre of the bounds (the old behaviour) instead of at a uniformly random point."""
+        return self._cmaes_center_start
+
+    @cmaes_center_start.setter
+    def cmaes_center_start(self, value: bool):
+        if not isinstance(value, bool):
+            raise ValueError("cmaes_center_start must be a boolean")
+        self._cmaes_center_start = value
+
+    # --- termination: stagnation rule or a common budget of cost-function evaluations ---
+
+    @property
+    def budget_mode(self) -> str:
+        """"generations" (stagnation rule + generation cap), "evaluations_per_variable" or "fixed_evaluations"."""
+        return self._budget_mode
+
+    @budget_mode.setter
+    def budget_mode(self, value: str):
+        if value not in BUDGET_MODES:
+            raise ValueError(f"budget_mode must be one of {', '.join(BUDGET_MODES)}")
+        self._budget_mode = value
+
+    @property
+    def evaluations_per_variable(self) -> int:
+        """Budget per decision variable in the "evaluations_per_variable" mode: B = evaluations_per_variable x variables."""
+        return self._evaluations_per_variable
+
+    @evaluations_per_variable.setter
+    def evaluations_per_variable(self, value: int):
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError("evaluations_per_variable must be a positive integer")
+        self._evaluations_per_variable = value
+
+    @property
+    def max_evaluations(self) -> int:
+        """Budget in the "fixed_evaluations" mode: the same for every number of variables."""
+        return self._max_evaluations
+
+    @max_evaluations.setter
+    def max_evaluations(self, value: int):
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError("max_evaluations must be a positive integer")
+        self._max_evaluations = value
+
+    @property
+    def seed(self) -> int | None:
+        """None (unseeded runs), or the seed of run 0; run i of every strategy uses seed + i."""
+        return self._seed
+
+    @seed.setter
+    def seed(self, value: int | None):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not (0 <= value < 2 ** 31)):
+            raise ValueError("seed must be None or an integer between 0 and 2**31 - 1")
+        self._seed = value
+
+    def get_evaluation_budget(self, number_of_variables: int) -> int | None:
+        """
+        The budget B of cost-function evaluations for a problem with `number_of_variables` decision variables,
+        or None in the "generations" mode (no budget). Every runner and every output takes the budget from here.
+        """
+        if self.budget_mode == "evaluations_per_variable":
+            return self.evaluations_per_variable * number_of_variables
+        if self.budget_mode == "fixed_evaluations":
+            return self.max_evaluations
+        return None
+
     def __repr__(self):
         return (
             f"ExperimentGASettings("
@@ -551,6 +650,11 @@ class ExperimentGASettings:
             f"scipy_de_strategy={self.scipy_de_strategy}, "
             f"cmaes_enabled={self.cmaes_enabled}, "
             f"cmaes_sigma_fraction={self.cmaes_sigma_fraction}, "
-            f"normal_distribution_mutation_min_std_dev_decay_generations={self.normal_distribution_mutation_min_std_dev_decay_generations}"
+            f"normal_distribution_mutation_min_std_dev_decay_generations={self.normal_distribution_mutation_min_std_dev_decay_generations}, "
+            f"cmaes_center_start={self.cmaes_center_start}, "
+            f"budget_mode={self.budget_mode}, "
+            f"evaluations_per_variable={self.evaluations_per_variable}, "
+            f"max_evaluations={self.max_evaluations}, "
+            f"seed={self.seed}"
             f")"
         )

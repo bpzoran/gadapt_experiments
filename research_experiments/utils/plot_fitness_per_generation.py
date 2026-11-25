@@ -13,7 +13,9 @@ else:
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FuncFormatter, MaxNLocator
 
+from research_experiments.utils.budget import EARLY_WINDOW_SHARE
 from research_experiments.utils.experiment_utils import transform_function_string
 
 # Fixed figure geometry (inches) shared by every plot: the axes box has the same size in all
@@ -30,6 +32,19 @@ def _fixed_figure_and_axes():
     fig = plt.figure(figsize=(FIG_W, FIG_H))
     ax = fig.add_axes([AX_LEFT / FIG_W, AX_BOTTOM / FIG_H, AX_W / FIG_W, AX_H / FIG_H])
     return fig, ax
+
+
+def _format_evaluation_axis(ax) -> None:
+    """Thousands separators and few ticks on an x-axis of evaluations (budgets run into the millions)."""
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
+
+
+def _draw_budget_line(ax, budget: int) -> None:
+    """The vertical line at the evaluation budget, labelled "budget"."""
+    ax.axvline(budget, color="black", linestyle=":", linewidth=1.6, clip_on=False, zorder=5)
+    ax.annotate("budget", xy=(budget, 0.5), xycoords=("data", "axes fraction"), xytext=(-4, 0), textcoords="offset points",
+                rotation=90, ha="right", va="center", fontsize=9, color="black")
 
 
 def compute_afi_percent(metrics_by_strategy, baseline, ref="diversity mutation", eps=1e-12):
@@ -91,6 +106,8 @@ def plot_convergence_curve(
     x_max: float | None = None,
     gap_floor: float | None = None,
     gap_label: str = "Gap to optimum f \u2212 f*",
+    budget: int | None = None,
+    panel_title: str | None = None,
 ):
     """
     agg:
@@ -106,6 +123,14 @@ def plot_convergence_curve(
         drawn on a log axis whose lower limit is derived from the data (never below gap_floor).
         `gap_label` names the quantity on the axis.
 
+    Evaluation budget (budget modes):
+      With `budget` the x values of `agg` are numbers of cost-function evaluations (see aggregate_on_grid) and
+      `x0` holds each strategy's average number of evaluations. The x-axis is "Function evaluations" from 0 to the
+      budget, `panel_title` (function, number of variables and budget) is the title of the panel, a vertical line
+      marks the budget, and the early-convergence window is the first 25% of the budget. The dashed line of a strategy
+      that marks where it stops is drawn only if its average number of evaluations is below the budget.
+      Without `budget` the plot is the generation plot.
+
     Saving:
       If save=True, figures are saved to `outdir` using `basename` and `formats`
       (e.g., basename.png, basename_counts.png) and not shown. Returns the list
@@ -113,6 +138,11 @@ def plot_convergence_curve(
     """
     description = transform_function_string(description)
     log_gap = gap_floor is not None
+    budget_mode = budget is not None
+    if budget_mode:
+        x_max = budget
+        if xlabel == "Generation":
+            xlabel = "Function evaluations"
     if max_len is None:
         series = [agg] if "gen" in agg else list(agg.values())
         max_len = max((len(s["gen"]) for s in series), default=0)
@@ -142,7 +172,11 @@ def plot_convergence_curve(
     fig.text((AX_LEFT + AX_W / 2) / FIG_W, 0.3 / FIG_H, description, ha='center', va='center')
 
     # Global limits
-    xpad_left = round(len_border / 20)
+    xpad_left = 0 if budget_mode else round(len_border / 20)
+    if budget_mode:
+        len_border = budget
+        max_len = budget
+        _format_evaluation_axis(ax)
     ax.set_xlim(0 - xpad_left, len_border)
     if log_gap:
         centers = np.concatenate([np.asarray(s["center"], dtype=float) for s in series_dict.values()])
@@ -152,18 +186,23 @@ def plot_convergence_curve(
         ax.set_yscale("log")
         ax.set_ylim(y_lo, y_hi)
         ylabel = ylabel or f"{gap_label} (log scale)"
-        ax.set_title("GA Convergence (mean gap to optimum)")
+        ax.set_title(panel_title if budget_mode and panel_title else "GA Convergence (mean gap to optimum)", fontsize=10 if budget_mode else None)
     else:
         ypad_bottom = (highest - lowest) / 20 if highest != lowest else 1.0
         ax.set_ylim(lowest - ypad_bottom, highest + ypad_bottom)
         ylabel = ylabel or "Fitness"
-        ax.set_title("GA Convergence (central tendency)")
+        ax.set_title(panel_title if budget_mode and panel_title else "GA Convergence (central tendency)", fontsize=10 if budget_mode else None)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
 
-    # --- Shade the REC window: first n = 25% of the smallest avg-generations ---
+    # --- Shade the REC window: first n = 25% of the budget, or of the smallest avg-generations ---
     min_avg_gens = min(x0_map.values()) if x0_map else None
-    if min_avg_gens is not None:
+    if budget_mode:
+        n_rec = int(round(EARLY_WINDOW_SHARE * budget))
+        ax.axvspan(0, n_rec, alpha=0.08, color='0.5', label="_nolegend_")
+        ax.text(0, ax.get_ylim()[0], f" first 25% of budget (0\u2013{n_rec:,})",
+                va='bottom', ha='left', fontsize=8, color='0.3')
+    elif min_avg_gens is not None:
         n_rec = int(round(0.25 * min_avg_gens))
         if n_rec > 0:
             ax.axvspan(0, n_rec, alpha=0.08, color='0.5', label="_nolegend_")
@@ -205,10 +244,20 @@ def plot_convergence_curve(
         # vline in same color
 
         if label in x0_map:
-            x0_val = x0_map[label] - 1  # adjust to align with gen index (0-based)
-            if gen.min() <= x0_val <= gen.max():
-                ax.axvline(x0_val, **{**vk, "color": line_color})
-                vline_info.append((label, x0_val, line_color))
+            if budget_mode:
+                # a strategy that used the whole budget has no line of its own: the budget line marks it
+                x0_val = x0_map[label]
+                if x0_val < budget:
+                    ax.axvline(x0_val, **{**vk, "color": line_color})
+                    vline_info.append((label, x0_val, line_color))
+            else:
+                x0_val = x0_map[label] - 1  # adjust to align with gen index (0-based)
+                if gen.min() <= x0_val <= gen.max():
+                    ax.axvline(x0_val, **{**vk, "color": line_color})
+                    vline_info.append((label, x0_val, line_color))
+
+    if budget_mode:
+        _draw_budget_line(ax, budget)
 
 
     # legend in a row below the axes so it never covers curves or labels
@@ -231,10 +280,10 @@ def plot_convergence_curve(
             place_left = x0_val > (x_min + 0.85 * (x_max_ax - x_min))
             dx = -6 if place_left else 6
             # y in axes-fraction so the stacking also works on a log axis
-            ax.annotate(f"Avg gen = {round(x0_map[label]):g}",
+            ax.annotate(f"Avg evals = {round(x0_map[label]):,}" if budget_mode else f"Avg gen = {round(x0_map[label]):g}",
                         xy=(x0_val, y_frac), xycoords=("data", "axes fraction"),
                         xytext=(dx, 0), textcoords='offset points',
-                        color=color, ha='left', va='center')
+                        color=color, ha='right' if (budget_mode and place_left) else 'left', va='center')
     afi_vs_adaptive = compute_afi_percent(metrics_by_strategy, baseline="adaptive mutation")
     afi_vs_random = compute_afi_percent(metrics_by_strategy, baseline="random mutation")
     afi_vs_differential = compute_afi_percent(metrics_by_strategy, baseline="differential evolution")
@@ -267,9 +316,12 @@ def plot_convergence_curve(
     if annotate_counts:
         fig2, ax2 = _fixed_figure_and_axes()
         ax2.set_xlim(0 - xpad_left, max_len)
-        ax2.set_xlabel("Generation")
+        ax2.set_xlabel(xlabel if budget_mode else "Generation")
         ax2.set_ylabel("# runs still running")
-        ax2.set_title("Runs still running per generation")
+        ax2.set_title(f"Runs still running per evaluation checkpoint ({panel_title})" if budget_mode and panel_title
+                      else "Runs still running per generation", fontsize=10 if budget_mode else None)
+        if budget_mode:
+            _format_evaluation_axis(ax2)
 
         for label, s in series_dict.items():
             gen = np.asarray(s["gen"], dtype=float)
@@ -280,10 +332,12 @@ def plot_convergence_curve(
             gen, n_at_gen = gen[order], n_at_gen[order]
             line2, = ax2.plot(gen, n_at_gen, label=label)
             c = colors_by_label.get(label, line2.get_color())
-            if label in x0_map:
+            if label in x0_map and (not budget_mode or x0_map[label] < budget):
                 x0_val = x0_map[label]
                 ax2.axvline(x0_val, **{**vk, "color": c})
 
+        if budget_mode:
+            _draw_budget_line(ax2, budget)
         ax2.legend()
         fig2.text((AX_LEFT + AX_W / 2) / FIG_W, 0.3 / FIG_H, description, ha="center", va="center")
 
@@ -313,7 +367,7 @@ def plot_convergence_curve(
                         data_path = os.path.join(outdir_final, f"{safe_base}_{label.replace(' ', '_')}.csv")
                         with open(data_path, "w", newline="") as f:
                             w = csv.writer(f)
-                            w.writerow(["gen", "center", "lower", "upper",
+                            w.writerow(["evaluations" if budget_mode else "gen", "center", "lower", "upper",
                                         "n_at_gen" if "n_at_gen" in s else "n_at_gen (NA)"])
                             ncol_default = np.full_like(s["gen"], 0)
                             ncol = s.get("n_at_gen", ncol_default)

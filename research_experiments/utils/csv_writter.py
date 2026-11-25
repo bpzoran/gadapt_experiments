@@ -13,12 +13,14 @@ from typing import Iterable
 from research_experiments.utils.experiment_utils import relative_early_convergence
 
 
-def aggregated_data_to_csv(data: dict, experiment_name: str = "output.csv"):
+def aggregated_data_to_csv(data: dict, experiment_name: str = "output.csv", x_name: str = "gen"):
+    """`x_name` names the column of the x values of the curves: "gen" (generations) or, in the budget modes,
+    "evaluations" (the checkpoints of the common grid of evaluations; the values are still stored in metrics["gen"])."""
     app_settings = ExperimentGASettings()
     file_path = os.path.join(app_settings.csv_path, f"aggregated_data_{experiment_name}.csv")
     with open(file_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["experiment", "strategy", "gen", "center", "lower", "upper", "n_at_gen"])  # header
+        writer.writerow(["experiment", "strategy", x_name, "center", "lower", "upper", "n_at_gen"])  # header
 
         for strategy, metrics in data.items():
             for i in range(len(metrics["gen"])):
@@ -33,7 +35,7 @@ def aggregated_data_to_csv(data: dict, experiment_name: str = "output.csv"):
                 ])
 
 
-def runs_to_csv(data: dict, experiment_name: str) -> str:
+def runs_to_csv(data: dict, experiment_name: str, evaluation_traces: dict | None = None) -> str:
     """
     Export optimization results to CSV.
 
@@ -42,6 +44,8 @@ def runs_to_csv(data: dict, experiment_name: str) -> str:
                      value = list of runs, each run = list of minimal costs per generation.
         directory (str): Directory where CSV should be saved.
         experiment_name (str): Name of the CSV file.
+        evaluation_traces (dict): Budget modes: key = optimization type, value = for each run the cumulative number of
+                     evaluations at each point of the run; written as the column "evaluations".
 
     Returns:
         str: Full file path of the saved CSV.
@@ -55,13 +59,43 @@ def runs_to_csv(data: dict, experiment_name: str) -> str:
 
     with open(file_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["experiment", "strategy", "run", "generation", "cost"])  # header
+        if evaluation_traces is None:
+            writer.writerow(["experiment", "strategy", "run", "generation", "cost"])  # header
+        else:
+            writer.writerow(["experiment", "strategy", "run", "generation", "evaluations", "cost"])  # header
 
         for strategy, runs in data.items():
             for run_idx, run in enumerate(runs, start=1):
-                for gen_idx, cost in enumerate(run):
-                    writer.writerow([experiment_name, strategy, run_idx, gen_idx, cost])
+                if evaluation_traces is None:
+                    for gen_idx, cost in enumerate(run):
+                        writer.writerow([experiment_name, strategy, run_idx, gen_idx, cost])
+                else:
+                    for gen_idx, (cost, evaluations) in enumerate(zip(run, evaluation_traces[strategy][run_idx - 1])):
+                        writer.writerow([experiment_name, strategy, run_idx, gen_idx, evaluations, cost])
 
+    return file_path
+
+
+def run_stats_to_csv(records_per_strategy: dict, experiment_name: str) -> str:
+    """
+    Per-run statistics, one row per (strategy, run): the number of evaluations the algorithm made (empty when they
+    are not counted, in the "generations" mode), the wall-clock time of the optimisation only, the number of
+    generations and, for CMA-ES in the budget modes, the number of restarts.
+    """
+    app_settings = ExperimentGASettings()
+    directory = app_settings.csv_path
+    os.makedirs(directory, exist_ok=True)
+    file_path = os.path.join(directory, f"run_stats_{experiment_name}.csv")
+    with open(file_path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["experiment", "strategy", "run", "evaluations", "time_seconds", "generations", "restarts"])
+        for strategy, records in records_per_strategy.items():
+            for run_idx, record in enumerate(records, start=1):
+                writer.writerow([experiment_name, strategy, run_idx,
+                                 "" if record.evaluations is None else record.evaluations,
+                                 record.time_seconds,
+                                 "" if record.generations is None else record.generations,
+                                 "" if record.restarts is None else record.restarts])
     return file_path
 
 def results_to_csv(results: dict, experiment_name: str) -> None:
@@ -121,6 +155,8 @@ def export_ga_summary_to_csv(
     number_of_variables: int,
     saturation_generations: int,
     float_fmt: str = ".6f",
+    budget_mode: str = "generations",
+    evaluation_budget: int | None = None,
 ) -> str:
     if not file_name.endswith(".csv"):
         file_name += ".csv"
@@ -145,6 +181,10 @@ def export_ga_summary_to_csv(
         "relative_early_convergence",
         "area_under_convergence_curve",
         "avg_slope_first_n",
+        "Budget mode",
+        "Evaluation budget",
+        "Average number of evaluations",
+        "Average time (s)",
     ]
 
     def _fmt(x: Any) -> Any:
@@ -180,6 +220,10 @@ def export_ga_summary_to_csv(
                 "relative_early_convergence": _fmt(metrics.get("relative_early_convergence")),
                 "area_under_convergence_curve": _fmt(metrics.get("area_under_convergence_curve")),
                 avg_slope_first_n: _fmt(metrics.get(avg_slope_first_n)),
+                "Budget mode": budget_mode,
+                "Evaluation budget": "" if evaluation_budget is None else evaluation_budget,
+                "Average number of evaluations": _fmt(metrics.get("avg_evaluations", math.nan)),
+                "Average time (s)": _fmt(metrics.get("avg_time_seconds", math.nan)),
             }
 
 

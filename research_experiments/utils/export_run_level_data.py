@@ -10,7 +10,10 @@ Produces, into <session>/output/:
   per_run_min_fitness.csv
       Tidy long format, one row per (function, dimension, saturation, strategy, run):
       function, number_of_variables, saturation_generations, strategy, run_index,
-      min_fitness, stop_generation
+      min_fitness, stop_generation, evaluations, time_seconds
+      (evaluations: cost-function evaluations the algorithm made, empty in the "generations"
+      mode; time_seconds: wall-clock time of the optimisation only; both from run_stats_*.csv.
+      In the evaluation-budget modes saturation_generations is 0: there is no stagnation rule.)
       This is the raw material behind every significance statistic; the per-run minima
       are taken with the *same* loader the tests use, so the file is traceable by
       construction rather than by transcription.
@@ -85,6 +88,32 @@ def _stop_generations(csv_dir: str) -> pd.DataFrame:
     return out[["function", "number_of_variables", "saturation", "strategy", "run", "stop_generation"]]
 
 
+def _run_stats(csv_dir: str) -> pd.DataFrame:
+    """Evaluations and wall-clock time per (function, dim, saturation, strategy, run), from run_stats_*.csv."""
+    columns = ["function", "number_of_variables", "saturation", "strategy", "run", "evaluations", "time_seconds"]
+    frames = []
+    for path in sorted(glob.glob(os.path.join(csv_dir, "run_stats_*.csv"))):
+        try:
+            df = pd.read_csv(path)
+        except (pd.errors.EmptyDataError, OSError):
+            continue
+        if not {"experiment", "strategy", "run", "evaluations", "time_seconds"}.issubset(df.columns):
+            continue
+        frames.append(df[["experiment", "strategy", "run", "evaluations", "time_seconds"]])
+
+    if not frames:
+        return pd.DataFrame(columns=columns)
+
+    out = pd.concat(frames, ignore_index=True)
+    parsed = out["experiment"].apply(parse_experiment_label)
+    out = out[parsed.notna()].copy()
+    parsed = parsed[parsed.notna()]
+    out["function"] = [p[0] for p in parsed]
+    out["number_of_variables"] = [p[1] for p in parsed]
+    out["saturation"] = [p[2] for p in parsed]
+    return out[columns]
+
+
 def build_per_run_table(csv_dir: str, mins: pd.DataFrame | None = None) -> pd.DataFrame:
     """Tidy per-run minimum fitness, with stop generation where available.
 
@@ -97,16 +126,20 @@ def build_per_run_table(csv_dir: str, mins: pd.DataFrame | None = None) -> pd.Da
     if mins.empty:
         return mins
 
+    keys = ["function", "number_of_variables", "saturation", "strategy", "run"]
     stops = _stop_generations(csv_dir)
-    merged = mins.merge(
-        stops,
-        on=["function", "number_of_variables", "saturation", "strategy", "run"],
-        how="left",
-    )
+    merged = mins.merge(stops, on=keys, how="left")
+    # evaluations the algorithm made (empty in the "generations" mode, where they are not counted) and wall-clock time
+    stats = _run_stats(csv_dir)
+    if stats.empty:  # a session from before the per-run statistics were recorded
+        merged["evaluations"] = np.nan
+        merged["time_seconds"] = np.nan
+    else:
+        merged = merged.merge(stats, on=keys, how="left")
     merged = merged.rename(columns={"saturation": "saturation_generations", "run": "run_index"})
     return merged[[
         "function", "number_of_variables", "saturation_generations",
-        "strategy", "run_index", "min_fitness", "stop_generation",
+        "strategy", "run_index", "min_fitness", "stop_generation", "evaluations", "time_seconds",
     ]].sort_values(
         ["function", "number_of_variables", "saturation_generations", "strategy", "run_index"]
     ).reset_index(drop=True)

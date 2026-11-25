@@ -29,17 +29,22 @@ from scipy.stats import friedmanchisquare, rankdata, wilcoxon
 BASELINES = ("adaptive mutation", "random mutation", "differential evolution", "cma-es")
 DIVERSITY = "diversity mutation"
 
-_LABEL_RE = re.compile(r"^(.*)\s*\((\d+)\s*Variables,\s*Saturation\s*=\s*(\d+)\)\s*$", re.IGNORECASE)
+# "Sphere Function (20 Variables, Saturation = 60)", or in the evaluation-budget modes
+# "Sphere Function (20 Variables, Budget = 200000 Evaluations)"
+_LABEL_RE = re.compile(
+    r"^(.*)\s*\((\d+)\s*Variables,\s*(?:Saturation\s*=\s*(\d+)|Budget\s*=\s*(\d+)\s*Evaluations)\)\s*$", re.IGNORECASE)
 
 
 def parse_experiment_label(label: str) -> tuple[str, int, int] | None:
     """Parse 'Sphere Function (20 Variables, Saturation = 60)' into
-    ('Sphere Function', 20, 60). Returns None if the label doesn't match."""
+    ('Sphere Function', 20, 60). Returns None if the label doesn't match.
+    An evaluation-budget label ('Sphere Function (20 Variables, Budget = 200000 Evaluations)') has no
+    stagnation rule, so its saturation is 0 (as in the saturation_generations column of the final results)."""
     m = _LABEL_RE.match(str(label).strip())
     if not m:
         return None
-    name, nvars, sat = m.groups()
-    return name.strip(), int(nvars), int(sat)
+    name, nvars, sat, budget = m.groups()
+    return name.strip(), int(nvars), int(sat) if sat is not None else 0
 
 
 def holm_bonferroni(pvalues: Iterable[float]) -> list[float]:

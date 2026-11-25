@@ -260,6 +260,9 @@ their own values for some of them, see [Default Configuration](#default-configur
 | `--keep_elitism_percentage` | `50.0` | Elitism percentage |
 | `--pygad_adaptive_mutation_probabilities` | `0.6 0.1` | Mutation probabilities of PyGAD adaptive mutation (0-1), two values: for low-quality and for high-quality solutions |
 | `--percentage_of_generations_for_performance` | `0.25` | Generations fraction for performance check |
+| `--evaluations_per_variable` | `10000` | Budget per decision variable in the `evaluations_per_variable` mode |
+| `--max_evaluations` | `20000` | Budget in the `fixed_evaluations` mode (the same for every number of variables) |
+| `--seed` | not set | If set, run `i` of every strategy uses seed `seed + i` (`random`, `numpy.random`, SciPy DE `rng`, CMA-ES). Unset: unseeded runs |
 
 > **Removed option.** `--mutation_ratio` no longer exists: the mutation probabilities of the PyGAD strategies are set directly with `--pygad_random_mutation_probability` and `--pygad_adaptive_mutation_probabilities`. Passing it prints a warning.
 >
@@ -267,6 +270,33 @@ their own values for some of them, see [Default Configuration](#default-configur
 > `--percentage_of_mutation_chromosomes` is now `--percentage_of_mutation_candidate_solutions` and
 > `--percentage_of_mutation_genes` is now `--percentage_of_mutation_decision_variables`. The previous names are still accepted,
 > so commands from earlier versions keep working. The PyGAD arguments (`num_genes`, `mutation_percent_genes`, ...) keep PyGAD's own terminology.
+
+### Evaluation-budget modes
+
+With `--budget_mode evaluations_per_variable` or `fixed_evaluations` all strategies get the same budget B of cost-function
+evaluations, with **no stagnation rule and no generation cap**; a run ends only when the budget is used up. Only the
+evaluations the algorithm itself makes are counted. Experiment and output file names say the budget
+(`... (20 variables, budget = 200000 evaluations)`), so budget runs never overwrite stagnation runs.
+
+| Strategy | How the budget is used |
+|----------|------------------------|
+| GAdapt | `exit_check="evaluations"`, `max_evaluations=B`, no `max_attempt_no` / `number_of_generations`, large `timeout` (needs gadapt >= 0.5.6); exactly B |
+| CMA-ES | evaluations counted inside the `ask()` loop, exactly B; restarts (IPOP, population doubled, new random mean) whenever CMA-ES converges |
+| SciPy DE | `maxiter = B // P - 1`, `tol=0`, `atol<0` (so SciPy's population-collapse test never stops a run), no extra evaluations in the callback; `(maxiter+1) x P <= B` |
+| PyGAD | the fitness function is counted; the run stops when the next generation would exceed B, so it is less than one generation short of B (a generation costs `sol_per_pop - keep_elitism` evaluations with random mutation and twice that with adaptive mutation, which evaluates the offspring before mutating them) |
+
+Outputs in these modes: `final_results_*.csv` has `Budget mode`, `Evaluation budget`, `Average number of evaluations` and
+`Average time (s)` (the last two also in the `generations` mode, where the evaluations are empty); `runs_*.csv` has the cumulative
+`evaluations` of every point of a run; `run_stats_*.csv` has evaluations, wall-clock time (optimisation only), generations and CMA-ES restarts per run;
+`per_run_min_fitness.csv` has `evaluations` and `time_seconds`. Plots have function evaluations on the x-axis from 0 to B, the budget in the
+title and as a vertical line, and the early-convergence window (and the REC / "fitness after n" metrics) is the first 25% of the budget.
+Runs are aggregated on 200 evaluation checkpoints (best cost at or before each one). `saturation_generations` is 0 in these modes.
+The CMA-ES start is a uniformly random point in **all** modes (`--cmaes_center_start true` restores the centre of the bounds).
+
+```bash
+python research_experiment.py --budget_mode fixed_evaluations --max_evaluations 20000 --seed 1
+python research_experiment.py --budget_mode evaluations_per_variable --evaluations_per_variable 10000 --variable_numbers 2 7 20
+```
 
 ### Booleans
 
@@ -281,6 +311,7 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 | `--pygad_adaptive_mutation_enabled` | `true` | Enable PyGAD adaptive mutation |
 | `--scipy_de_enabled` | `true` | Enable SciPy Differential Evolution |
 | `--cmaes_enabled` | `true` | Enable CMA-ES |
+| `--cmaes_center_start` | `false` | CMA-ES starts at the centre of the bounds (the former behaviour; it is the global optimum of Sphere, Rastrigin, Ackley and Griewank) instead of at a uniformly random point |
 | `--log_to_file` | `true` | Write logs to file |
 
 ### Strings
@@ -289,6 +320,7 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 |----------|---------|-------------|
 | `--pygad_parent_selection` | `"roulette_wheel"` | Parent selection of the PyGAD strategies: `roulette_wheel` (the custom selection, as in GAdapt), or a PyGAD type: `sss`, `rws`, `sus`, `rank`, `random`, `tournament` |
 | `--scipy_de_strategy` | `"best1exp"` | Strategy of SciPy Differential Evolution, any strategy of `scipy.optimize.differential_evolution` |
+| `--budget_mode` | `"generations"` | Termination of every strategy: `generations` (stagnation rule `saturation_criteria` + generation cap `number_of_generations`), `evaluations_per_variable` (budget B = `evaluations_per_variable` x number of variables) or `fixed_evaluations` (B = `max_evaluations`). See *Evaluation-budget modes* below |
 | `--plot_stat` | `"mean"` | Statistic to plot |
 | `--plot_band` | `"ci"` | Plot band type |
 | `--csv_path` | None | Custom CSV output path |
