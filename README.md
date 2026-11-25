@@ -424,7 +424,9 @@ Plots are written to `results/<timestamp>/plot_regenerated/` (change with `--out
 `--x-max`, `--floor` and `--formats` are also available). In addition to the
 per-experiment plots, it writes one combined image per function that was run with
 several numbers of variables (e.g. `Ackley Function (2, 7, 20 Variables, Saturation = 20).png`),
-with the fewest variables on top and the most at the bottom.
+with the fewest variables on top and the most at the bottom. Any numbers of variables can be used
+(`--variable_numbers 3 11 50`, for example): the Word report and the charts cover every number that was run,
+and more than six numbers of variables of one function are split over several combined images.
 
 ### Statistical Significance
 

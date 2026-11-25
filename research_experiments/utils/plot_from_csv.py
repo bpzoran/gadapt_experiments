@@ -32,6 +32,8 @@ from PIL import Image
 from research_experiments.utils.data_aggregation import GAP_FLOOR, aggregate_gap_convergence, resolve_optimum
 from research_experiments.utils.plot_fitness_per_generation import plot_convergence_curve
 
+# at most this many panels (numbers of variables) in one combined image, so the images stay a viewable size
+MAX_PANELS_PER_IMAGE = 6
 _NAME_RE = re.compile(r"^(?P<func>.+?) \((?P<nvars>\d+) Variables, Saturation = (?P<sat>\d+)\)$")
 AGG_PREFIX = "aggregated_data_"
 FINAL_PREFIX = "final_results_"
@@ -72,7 +74,8 @@ def combine_per_function(plot_paths: list[str], outdir: str) -> list[str]:
     """
     Stack the per-experiment PNGs of each function (same name and saturation) into one image:
     fewest variables on top, most at the bottom. Panels keep their native resolution; narrower
-    panels are centred on a white background. Functions with a single dimension are skipped.
+    panels are centred on a white background. Functions with a single dimension are skipped. Any number of
+    dimensions is supported: more than MAX_PANELS_PER_IMAGE are split over several images.
     """
     groups: dict[tuple[str, str], list[tuple[int, str]]] = defaultdict(list)
     for path in plot_paths:
@@ -88,18 +91,23 @@ def combine_per_function(plot_paths: list[str], outdir: str) -> list[str]:
         if len(items) < 2:
             continue
         items.sort()
-        images = [Image.open(path).convert("RGB") for _, path in items]
-        width = max(im.width for im in images)
-        canvas = Image.new("RGB", (width, sum(im.height for im in images)), "white")
-        y = 0
-        for im in images:
-            canvas.paste(im, ((width - im.width) // 2, y))
-            y += im.height
-        nvars = ", ".join(str(n) for n, _ in items)
-        out = os.path.join(outdir, f"{func} ({nvars} Variables, Saturation = {sat}).png")
-        canvas.save(out, dpi=(300, 300))
-        saved.append(out)
-        print(f"Combined {os.path.basename(out)}")
+        # any number of dimensionalities: more than MAX_PANELS_PER_IMAGE are split over several images
+        for start in range(0, len(items), MAX_PANELS_PER_IMAGE):
+            part = items[start:start + MAX_PANELS_PER_IMAGE]
+            if len(part) < 2 and start > 0:
+                part = items[start - 1:start + 1]  # a lone last panel is paired with the one before it
+            images = [Image.open(path).convert("RGB") for _, path in part]
+            width = max(im.width for im in images)
+            canvas = Image.new("RGB", (width, sum(im.height for im in images)), "white")
+            y = 0
+            for im in images:
+                canvas.paste(im, ((width - im.width) // 2, y))
+                y += im.height
+            nvars = ", ".join(str(n) for n, _ in part)
+            out = os.path.join(outdir, f"{func} ({nvars} Variables, Saturation = {sat}).png")
+            canvas.save(out, dpi=(300, 300))
+            saved.append(out)
+            print(f"Combined {os.path.basename(out)}")
     return saved
 
 

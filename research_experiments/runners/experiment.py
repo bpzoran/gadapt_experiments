@@ -271,7 +271,7 @@ class Experiment:
                     crossover="blending",
                     ensure_unique_individuals = False,
                     normal_distribution_mutation_min_std_dev_decay_generations=self.app_settings.normal_distribution_mutation_min_std_dev_decay_generations,
-                    mutation_focus_generations=5,
+                    mutation_focus_generations=None,
                     logging=False)
 
             # Addition of variables with specified ranges and steps

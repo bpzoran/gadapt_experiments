@@ -192,7 +192,7 @@ def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, 
 
     # Standard Benchmarks (by dimension & saturation)
     doc.add_heading("Standard Benchmarks (by dimension & saturation)", level=2)
-    for nvars in [2,3,5,7,10,15,20]:
+    for nvars in sorted(int(n) for n in std_agg["number_of_variables"].dropna().unique()):  # every number of variables that was run
         sub = std_agg[std_agg["number_of_variables"]==nvars]
         doc.add_heading(f"{nvars} variables", level=3)
         if sub.empty:
@@ -326,7 +326,7 @@ def generate_results(input_path: str, outdir: str):
         "Separated Trig Arithmetic Function"
     ]
 
-    rel_std = rel_all[rel_all["experiment"].isin(standard_funcs) & rel_all["number_of_variables"].isin([2, 3, 5, 7, 10, 15, 20])]
+    rel_std = rel_all[rel_all["experiment"].isin(standard_funcs)]
     std_agg = (rel_std.groupby(["number_of_variables", "saturation", "compare_to"])[
                    ["adjusted_fitness_improvement_%", "aucc_improvement_%", "rec_improvement_%",
                     "generations_improvement_%", "stability_delta_SD"]
