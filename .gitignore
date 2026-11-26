@@ -7,3 +7,4 @@ results/*
 .claude/*
 .DS_Store
 CLAUDE.md
+claude_code_rotated_functions.md

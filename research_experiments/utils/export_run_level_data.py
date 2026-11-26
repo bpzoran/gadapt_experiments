@@ -10,7 +10,8 @@ Produces, into <session>/output/:
   per_run_min_fitness.csv
       Tidy long format, one row per (function, dimension, saturation, strategy, run):
       function, number_of_variables, saturation_generations, strategy, run_index,
-      min_fitness, stop_generation, evaluations, time_seconds
+      min_fitness, stop_generation, evaluations, time_seconds, function_transform
+      (function_transform: "none", "shifted", "rotated" or "shifted_rotated"; the transform is also part of the function name)
       (evaluations: cost-function evaluations the algorithm made, empty in the "generations"
       mode; time_seconds: wall-clock time of the optimisation only; both from run_stats_*.csv.
       In the evaluation-budget modes saturation_generations is 0: there is no stagnation rule.)
@@ -90,7 +91,7 @@ def _stop_generations(csv_dir: str) -> pd.DataFrame:
 
 def _run_stats(csv_dir: str) -> pd.DataFrame:
     """Evaluations and wall-clock time per (function, dim, saturation, strategy, run), from run_stats_*.csv."""
-    columns = ["function", "number_of_variables", "saturation", "strategy", "run", "evaluations", "time_seconds"]
+    columns = ["function", "number_of_variables", "saturation", "strategy", "run", "evaluations", "time_seconds", "function_transform"]
     frames = []
     for path in sorted(glob.glob(os.path.join(csv_dir, "run_stats_*.csv"))):
         try:
@@ -99,7 +100,9 @@ def _run_stats(csv_dir: str) -> pd.DataFrame:
             continue
         if not {"experiment", "strategy", "run", "evaluations", "time_seconds"}.issubset(df.columns):
             continue
-        frames.append(df[["experiment", "strategy", "run", "evaluations", "time_seconds"]])
+        if "function_transform" not in df.columns:  # a session from before the transforms existed
+            df["function_transform"] = "none"
+        frames.append(df[["experiment", "strategy", "run", "evaluations", "time_seconds", "function_transform"]])
 
     if not frames:
         return pd.DataFrame(columns=columns)
@@ -134,12 +137,13 @@ def build_per_run_table(csv_dir: str, mins: pd.DataFrame | None = None) -> pd.Da
     if stats.empty:  # a session from before the per-run statistics were recorded
         merged["evaluations"] = np.nan
         merged["time_seconds"] = np.nan
+        merged["function_transform"] = "none"
     else:
         merged = merged.merge(stats, on=keys, how="left")
     merged = merged.rename(columns={"saturation": "saturation_generations", "run": "run_index"})
     return merged[[
         "function", "number_of_variables", "saturation_generations",
-        "strategy", "run_index", "min_fitness", "stop_generation", "evaluations", "time_seconds",
+        "strategy", "run_index", "min_fitness", "stop_generation", "evaluations", "time_seconds", "function_transform",
     ]].sort_values(
         ["function", "number_of_variables", "saturation_generations", "strategy", "run_index"]
     ).reset_index(drop=True)

@@ -1,5 +1,7 @@
+import importlib.metadata
 import inspect
 import math
+import sys
 from collections.abc import Callable
 from typing import Optional
 
@@ -21,10 +23,19 @@ from research_experiments.runners.gadapt_experiment import execute_gadapt_experi
 from research_experiments.runners.pygad_experiment import execute_pygad_experiment
 from research_experiments.runners.scipy_de_experiment import execute_scipy_de_experiment
 from research_experiments.runners.cmaes_experiment import execute_cmaes_experiment
+from research_experiments.functions.transformed import (TRANSFORMABLE_FUNCTIONS, make_transformed_function,
+                                                        transform_prefix)
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.experiment_utils import transform_function_string, get_fitness_range, summarize_ga, \
     number_of_generations_for_performance_check
 from research_experiments.utils.plot_fitness_per_generation import plot_convergence_curve
+
+def _installed_gadapt_version() -> str:
+    try:
+        return importlib.metadata.version("gadapt")
+    except importlib.metadata.PackageNotFoundError:
+        return "(version unknown)"
+
 
 # GAdapt stops a run after this many seconds (default 600 s), which would silently cut long runs with many variables
 GADAPT_BUDGET_TIMEOUT_SECONDS = 10 ** 7
@@ -37,6 +48,8 @@ class Experiment:
         self.args_bounds_list = []
         self._arg_bounds = None
         self.f = f
+        self._base_f = f  # f is replaced by its transformed variant when function_transform is set
+        self._effective_transform = "none"
         if args_bounds is None:
             args_bounds = []
         self.args_bounds = args_bounds
@@ -44,6 +57,7 @@ class Experiment:
         if experiment_name is None or experiment_name == "":
             experiment_name = f.__name__
         self._experiment_name = experiment_name
+        self._base_experiment_name = experiment_name
 
     @property
     def experiment_name(self) -> str:
@@ -94,9 +108,35 @@ class Experiment:
     def fitness_func(self, ga_instance, solution, solution_idx):
         return 0 - self.f(solution)
 
+    def _apply_function_transform(self) -> None:
+        """
+        Sets the cost function (self.f) and the name of the experiment for the current bounds: the original function, or
+        - with function_transform != "none" - its shifted and/or rotated variant, so that every strategy optimises the
+        same transformed function. The bounds themselves stay unchanged. The functions that cannot be transformed run as
+        they are.
+        """
+        function_transform = self.app_settings.function_transform
+        function_name = getattr(self._base_f, "__name__", "")
+        self.f, self._experiment_name, self._effective_transform = self._base_f, self._base_experiment_name, "none"
+        if function_transform == "none":
+            return
+        if function_name not in TRANSFORMABLE_FUNCTIONS:
+            log_message_info(f"function_transform = {function_transform} is not applied to {self._base_experiment_name}: only "
+                             f"{', '.join(TRANSFORMABLE_FUNCTIONS)} are transformed. Running the untransformed function.")
+            return
+        bounds = [(ab.get("low"), ab.get("high")) for ab in self._args_bounds]
+        transformed = make_transformed_function(self._base_f, function_name, function_transform, bounds)
+        self.f = transformed
+        self._experiment_name = f"{transform_prefix(function_transform)} {self._base_experiment_name}"
+        self._effective_transform = function_transform
+        log_message_info(f"{self._experiment_name} ({len(bounds)} variables): optimum o = "
+                         f"{np.array2string(transformed.shift[:5], precision=4)}{' ...' if len(bounds) > 5 else ''}"
+                         f"{', rotation R random orthogonal' if function_transform != 'shifted' else ''}")
+
     def execute_experiment(self):
         for args_bounds in self.args_bounds_list:
             self._args_bounds = args_bounds
+            self._apply_function_transform()
             if self.app_settings.budget_mode != "generations":
                 # no stagnation rule in the budget modes, so the saturation criteria are not repeated
                 log_message_info(f"Executing experiment: {self.experiment_name} with args bounds: {args_bounds} "
@@ -122,7 +162,8 @@ class Experiment:
         if budget is not None and "max_evaluations" not in inspect.signature(GA.__init__).parameters:
             raise RuntimeError(
                 "The evaluation-budget modes need a GAdapt release with exit_check=\"evaluations\" and max_evaluations "
-                f"(installed gadapt {getattr(gadapt, '__version__', 'unknown')} does not have them).")
+                f"(gadapt {_installed_gadapt_version()} is installed in {sys.executable}; it does not have them). "
+                "Install gadapt>=0.5.6 in that environment: pip install -r requirements.txt")
         return GA(cost_function=self.f,
                   population_size=self.app_settings.population_size,
                   percentage_of_mutation_candidate_solutions=self.app_settings.percentage_of_mutation_candidate_solutions,
@@ -314,10 +355,11 @@ class Experiment:
             csv_writter.runs_to_csv(min_cost_per_generations_per_run_per_mutation_type, experiment_name=csv_name,
                                     evaluation_traces={strategy: [record.eval_trace for record in records_per_strategy[strategy]]
                                                        for strategy in records_per_strategy} if budget is not None else None)
-            csv_writter.run_stats_to_csv(records_per_strategy, experiment_name=csv_name)
+            csv_writter.run_stats_to_csv(records_per_strategy, experiment_name=csv_name, function_transform=self._effective_transform)
             csv_writter.export_ga_summary_to_csv(ga_summary, file_name=csv_name, experiment_name=transform_function_string(self._experiment_name), number_of_variables=number_of_variables,
                                                  saturation_generations=0 if budget is not None else self.app_settings.saturation_criteria,
-                                                 budget_mode=app_settings.budget_mode, evaluation_budget=budget)
+                                                 budget_mode=app_settings.budget_mode, evaluation_budget=budget,
+                                                 function_transform=self._effective_transform)
         if self.app_settings.plot_fitness:
             # Curves for the plot: every run contributes at every generation (stopped runs keep their
             # final value), expressed as gap to the optimum for a log axis.

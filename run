@@ -118,6 +118,8 @@ echo "Experiment complete. Results saved to $RESULTS_DIR"
 #   --plot_band (default: "ci")
 #   --pygad_parent_selection (default: "roulette_wheel"; or a PyGAD type: sss, rws, sus, rank, random, tournament)
 #   --scipy_de_strategy (default: "best1exp")
+#   --function_transform (default: "none"; or shifted / rotated / shifted_rotated: transformed Sphere, Rastrigin, Ackley,
+#                         Griewank, Rosenbrock and Styblinski-Tang), e.g.: ./run --function_transform shifted_rotated
 #   --budget_mode (default: "generations"; or evaluations_per_variable / fixed_evaluations: common evaluation
 #                  budget, no stagnation rule, no generation cap), e.g.: ./run --budget_mode fixed_evaluations
 ####   --csv_path (default: None)

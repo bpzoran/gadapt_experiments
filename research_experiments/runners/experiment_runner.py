@@ -2,7 +2,7 @@ import argparse
 from typing import Callable
 
 from research_experiments.utils.exp_logging import init_logging
-from research_experiments.settings.experiment_ga_settings import ExperimentGASettings, BUDGET_MODES
+from research_experiments.settings.experiment_ga_settings import ExperimentGASettings, BUDGET_MODES, FUNCTION_TRANSFORMS
 
 def str2bool(v):
     if isinstance(v, bool):
@@ -65,6 +65,9 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--pygad_parent_selection", type=str,
                         help="Parent selection of the PyGAD strategies: roulette_wheel (as in GAdapt), or a PyGAD type: sss, rws, sus, rank, random, tournament")
     parser.add_argument("--scipy_de_strategy", type=str, help="Strategy of SciPy Differential Evolution, e.g. best1exp")
+    parser.add_argument("--function_transform", type=str, choices=FUNCTION_TRANSFORMS,
+                        help="Transformation of the scalable benchmark functions (Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, "
+                             "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
     parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
                         help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
                              "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "
@@ -94,6 +97,7 @@ def run_experiment(experiment: Callable) -> None:
     if args.max_evaluations is not None: app_settings.max_evaluations = args.max_evaluations
     if args.seed is not None: app_settings.seed = args.seed
     if args.budget_mode is not None: app_settings.budget_mode = args.budget_mode
+    if args.function_transform is not None: app_settings.function_transform = args.function_transform
     if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start
     
     if args.percentage_of_mutation_candidate_solutions is not None: app_settings.percentage_of_mutation_candidate_solutions = args.percentage_of_mutation_candidate_solutions

@@ -76,11 +76,11 @@ def runs_to_csv(data: dict, experiment_name: str, evaluation_traces: dict | None
     return file_path
 
 
-def run_stats_to_csv(records_per_strategy: dict, experiment_name: str) -> str:
+def run_stats_to_csv(records_per_strategy: dict, experiment_name: str, function_transform: str = "none") -> str:
     """
     Per-run statistics, one row per (strategy, run): the number of evaluations the algorithm made (empty when they
     are not counted, in the "generations" mode), the wall-clock time of the optimisation only, the number of
-    generations and, for CMA-ES in the budget modes, the number of restarts.
+    generations and, for CMA-ES in the budget modes, the number of restarts, and the transform of the function.
     """
     app_settings = ExperimentGASettings()
     directory = app_settings.csv_path
@@ -88,14 +88,15 @@ def run_stats_to_csv(records_per_strategy: dict, experiment_name: str) -> str:
     file_path = os.path.join(directory, f"run_stats_{experiment_name}.csv")
     with open(file_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["experiment", "strategy", "run", "evaluations", "time_seconds", "generations", "restarts"])
+        writer.writerow(["experiment", "strategy", "run", "evaluations", "time_seconds", "generations", "restarts", "function_transform"])
         for strategy, records in records_per_strategy.items():
             for run_idx, record in enumerate(records, start=1):
                 writer.writerow([experiment_name, strategy, run_idx,
                                  "" if record.evaluations is None else record.evaluations,
                                  record.time_seconds,
                                  "" if record.generations is None else record.generations,
-                                 "" if record.restarts is None else record.restarts])
+                                 "" if record.restarts is None else record.restarts,
+                                 function_transform])
     return file_path
 
 def results_to_csv(results: dict, experiment_name: str) -> None:
@@ -157,6 +158,7 @@ def export_ga_summary_to_csv(
     float_fmt: str = ".6f",
     budget_mode: str = "generations",
     evaluation_budget: int | None = None,
+    function_transform: str = "none",
 ) -> str:
     if not file_name.endswith(".csv"):
         file_name += ".csv"
@@ -185,6 +187,7 @@ def export_ga_summary_to_csv(
         "Evaluation budget",
         "Average number of evaluations",
         "Average time (s)",
+        "Function transform",
     ]
 
     def _fmt(x: Any) -> Any:
@@ -224,6 +227,7 @@ def export_ga_summary_to_csv(
                 "Evaluation budget": "" if evaluation_budget is None else evaluation_budget,
                 "Average number of evaluations": _fmt(metrics.get("avg_evaluations", math.nan)),
                 "Average time (s)": _fmt(metrics.get("avg_time_seconds", math.nan)),
+                "Function transform": function_transform,
             }
 
 

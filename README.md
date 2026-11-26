@@ -298,6 +298,20 @@ python research_experiment.py --budget_mode fixed_evaluations --max_evaluations 
 python research_experiment.py --budget_mode evaluations_per_variable --evaluations_per_variable 10000 --variable_numbers 2 7 20
 ```
 
+### Shifted and rotated functions
+
+`--function_transform none|shifted|rotated|shifted_rotated` (default `none`, i.e. the original functions) optimises
+`f_T(x) = f(R (x - o) + x_base*)` for Sphere, Rastrigin, Ackley, Griewank, Rosenbrock and Styblinski-Tang, where `o` is the shifted
+optimum (random, in the central 60% of the bounds), `R` a random rotation (determinant +1) and `x_base*` the optimum of the original
+function, so the optimum value `f*` is unchanged. `shifted` uses `R = I`; `rotated` uses `o = x_base*` (the optimum stays where it
+was). Beale, Booth, Himmelblau and the trigonometric use cases are not transformed (this is logged and they run as they are).
+The instance (`o`, `R`) is fixed per function and number of variables, stored in
+`research_experiments/functions/transforms/<function>_<n>.npz` (published for 2, 7, 20, 30 and 50 variables; other numbers are generated
+on first use, `python -m research_experiments.functions.transformed` regenerates the published files), and is the same for every strategy
+and run. The transform is part of the experiment and file names (`Shifted Rotated Rastrigin Function (20 Variables, ...)`), and a
+`Function transform` column is added to the summary CSVs (`function_transform` in `run_stats_*.csv` and `per_run_min_fitness.csv`).
+Note that the Sphere is rotation-invariant, so `rotated` Sphere is the same function as the original one.
+
 ### Booleans
 
 Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
