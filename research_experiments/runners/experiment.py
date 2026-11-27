@@ -164,13 +164,14 @@ class Experiment:
                 "The evaluation-budget modes need a GAdapt release with exit_check=\"evaluations\" and max_evaluations "
                 f"(gadapt {_installed_gadapt_version()} is installed in {sys.executable}; it does not have them). "
                 "Install gadapt>=0.5.6 in that environment: pip install -r requirements.txt")
-        return GA(cost_function=self.f,
-                  population_size=self.app_settings.population_size,
-                  percentage_of_mutation_candidate_solutions=self.app_settings.percentage_of_mutation_candidate_solutions,
-                  percentage_of_mutation_decision_variables=self.app_settings.percentage_of_mutation_decision_variables,
-                  keep_elitism_percentage=self.app_settings.keep_elitism_percentage,
-                  **self._gadapt_termination(budget),
-                  **options)
+        # the common settings; a strategy may replace any of them through options
+        parameters = dict(population_size=self.app_settings.population_size,
+                          percentage_of_mutation_candidate_solutions=self.app_settings.percentage_of_mutation_candidate_solutions,
+                          percentage_of_mutation_decision_variables=self.app_settings.percentage_of_mutation_decision_variables,
+                          keep_elitism_percentage=self.app_settings.keep_elitism_percentage,
+                          **self._gadapt_termination(budget))
+        parameters.update(options)
+        return GA(cost_function=self.f, **parameters)
 
     def _create_pygad(self, budget: Optional[int], parent_selection_type, **options):
         if budget is None:
@@ -257,15 +258,25 @@ class Experiment:
                 ga, name, result_list, run_records=records, budget=budget)))
         if self.app_settings.gadapt_diversity_mutation_enabled:
             ##### GADAPT OPTIMIZATION WITH DIVERSITY MUTATION ###############
+            # The ten parameters below were optimized for all the benchmark functions together (Sphere, Rosenbrock, Rastrigin,
+            # Ackley, Griewank, Styblinski-Tang; shifted, 50 variables, 800 evaluations per variable) by
+            # gadapt_hyperparameter_optimization (study all-functions-50d, 250 trials, gadapt 0.5.6). On fresh seeds the mean
+            # log10 gap fell from -1.72 to -3.45 (better on all six functions, Griewank only slightly). They replace the
+            # common population size, elitism and mutation percentages for this strategy only (the population size is
+            # therefore not shared with the other strategies); not validated for other numbers of variables or budgets.
             ga = self._create_gadapt(
                 budget,
-                population_mutation="cost_diversity, variable_columnar_diversity, parent_diversity, random",
-                candidate_solution_mutation="variable_columnar_diversity, random",
-                decision_variable_mutation="variable_columnar_diversity,cost_diversity, random",
+                population_size=30,
+                keep_elitism_percentage=59.57,
+                percentage_of_mutation_candidate_solutions=76.47,
+                percentage_of_mutation_decision_variables=5.496,
+                population_mutation="cost_diversity, parent_diversity, random",
+                candidate_solution_mutation="random",
+                decision_variable_mutation="cost_diversity, random",
                 parent_selection="roulette_wheel",
-                crossover_probability=0.5,
+                crossover_probability=0.5837,
                 immigration_number=0,
-                crossover="blending",
+                crossover="uniform",
                 ensure_unique_individuals=False,
                 normal_distribution_mutation_min_std_dev_decay_generations=self.app_settings.normal_distribution_mutation_min_std_dev_decay_generations,
                 mutation_focus_generations=None,
