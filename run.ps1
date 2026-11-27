@@ -128,6 +128,7 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --num_runs (default: 1000)
    --logging_step (default: 50)
    --saturation_criteria (default: 20)
+   --workers (default: 1; the runs are executed one after another. Parallel runs need fork, which Windows does not have)
 
  **Floats:**
    --percentage_of_mutation_candidate_solutions (default: 60)

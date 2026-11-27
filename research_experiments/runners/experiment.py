@@ -244,7 +244,7 @@ class Experiment:
                 candidate_solution_mutation="variable_columnar_diversity",
                 decision_variable_mutation="variable_columnar_diversity,cost_diversity,random",
                 parent_selection="roulette_wheel",
-                immigration_number=1,
+                immigration_number=0,
                 crossover_probability=0.5,
                 crossover="blending, variable_columnar_diversity, cost_diversity",
                 ensure_unique_individuals=False,

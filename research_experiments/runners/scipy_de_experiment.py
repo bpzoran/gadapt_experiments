@@ -1,6 +1,7 @@
 import logging
 import math
 import time
+from contextlib import closing
 from typing import Callable, Optional, Tuple
 
 import numpy as np
@@ -10,6 +11,7 @@ from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations
 from research_experiments.utils.experiment_utils import number_of_generations_for_performance_check
+from research_experiments.utils.parallel import effective_workers, run_in_parallel
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +115,9 @@ def execute_scipy_de_experiment(
         budget_maxiter = budget // actual_pop_size - 1
         if budget_maxiter < 1:
             raise ValueError(f"The evaluation budget {budget} is too small for SciPy DE with a population of {actual_pop_size}")
-    for i in range(app_settings.num_runs):
+
+    def run_one(i: int) -> dict:
+        """One run. It may be executed by a worker process, so it returns plain data and logs nothing."""
         tracker = FitnessTracker(cost_function)
         if budget is not None:
             stopper = BestSoFarRecorder()
@@ -147,13 +151,12 @@ def execute_scipy_de_experiment(
         )
         elapsed = time.perf_counter() - start_time
 
-
-
         # The callback is only invoked after each generation (not for the
         # initial population), so stopper.fitness_values misses generation 0.
         # Recover it from the tracker: the best value among the first
         # actual_pop_size evaluations is the initial population's best.
         initial_best = min(tracker.all_values[:actual_pop_size]) if len(tracker.all_values) >= actual_pop_size else result.fun
+        eval_trace = None
         if budget is not None:
             fitness_values = [initial_best] + stopper.best_values
             # generation g has used (g + 1) x P evaluations; the count is verified against SciPy's and the tracker's
@@ -167,53 +170,63 @@ def execute_scipy_de_experiment(
                 raise RuntimeError(f"SciPy DE - {optimization_name}, i = {i}: {evaluations} evaluations exceed the budget {budget}")
         else:
             fitness_values = [initial_best] + stopper.fitness_values
-        if run_records is not None:
-            run_records.append(RunRecord(
-                time_seconds=elapsed,
-                evaluations=len(tracker.all_values) if budget is not None else None,
-                generations=int(result.nit),
-                eval_trace=eval_trace if budget is not None else None))
+        return dict(elapsed=elapsed, fitness_values=[float(v) for v in fitness_values], eval_trace=eval_trace,
+                    evaluations=len(tracker.all_values), best_fitness=float(result.fun), iterations=int(result.nit))
 
-        # Record results from this run
-        best_fitness = result.fun
-        best_fitness_list.append(best_fitness)
-        iterations_completed.append(result.nit)
+    workers = effective_workers(app_settings.workers, app_settings.num_runs)
+    with closing(run_in_parallel(run_one, app_settings.num_runs, app_settings.workers, f"SciPy DE - {optimization_name}",
+                                 seeded=app_settings.seed is not None)) as runs:
+        for i, run in enumerate(runs):
+            fitness_values = run["fitness_values"]
+            eval_trace = run["eval_trace"]
+            if run_records is not None:
+                run_records.append(RunRecord(
+                    time_seconds=run["elapsed"],
+                    evaluations=run["evaluations"] if budget is not None else None,
+                    generations=run["iterations"],
+                    eval_trace=eval_trace if budget is not None else None,
+                    workers=workers))
 
-        # Get fitness value at the performance checkpoint
-        num_of_generations = number_of_generations_for_performance_check(
-            result.nit, app_settings.percentage_of_generations_for_performance
-        )
+            # Record results from this run
+            best_fitness = run["best_fitness"]
+            best_fitness_list.append(best_fitness)
+            iterations_completed.append(run["iterations"])
 
-        if budget is not None:
-            # the metrics use the first 25% of the budget, not of the generations
-            fitness_per_generation.append(cost_at_evaluations(fitness_values, eval_trace, EARLY_WINDOW_SHARE * budget))
-        elif len(fitness_values) == 0:
-            logger.warning(
-                f"No fitness values recorded! SciPy DE - {optimization_name}, i = {i}"
+            # Get fitness value at the performance checkpoint
+            num_of_generations = number_of_generations_for_performance_check(
+                run["iterations"], app_settings.percentage_of_generations_for_performance
             )
-            fitness_per_generation.append(best_fitness)
-        else:
-            if num_of_generations > len(fitness_values):
-                num_of_generations_old = num_of_generations
-                num_of_generations = len(fitness_values)
+
+            if budget is not None:
+                # the metrics use the first 25% of the budget, not of the generations
+                fitness_per_generation.append(cost_at_evaluations(fitness_values, eval_trace, EARLY_WINDOW_SHARE * budget))
+            elif len(fitness_values) == 0:
                 logger.warning(
-                    f"num_of_generations ({num_of_generations_old}) was > len(fitness_values) ({len(fitness_values)})! - {optimization_name}, i = {i}"
+                    f"No fitness values recorded! SciPy DE - {optimization_name}, i = {i}"
                 )
-            fitness_per_generation.append(float(fitness_values[num_of_generations - 1]))
+                fitness_per_generation.append(best_fitness)
+            else:
+                if num_of_generations > len(fitness_values):
+                    num_of_generations_old = num_of_generations
+                    num_of_generations = len(fitness_values)
+                    logger.warning(
+                        f"num_of_generations ({num_of_generations_old}) was > len(fitness_values) ({len(fitness_values)})! - {optimization_name}, i = {i}"
+                    )
+                fitness_per_generation.append(float(fitness_values[num_of_generations - 1]))
 
-        if (i != 0) and (i % app_settings.logging_step == 0):
-            log_message_info(
-                f"SciPy DE - {optimization_name} - Optimization number {i}."
-            )
-            log_message_info(
-                f"SciPy DE - {optimization_name} - Average best fitness: {round(np.mean(best_fitness_list), 10):.10f}"
-            )
-            log_message_info(
-                f"SciPy DE - {optimization_name} - Average iterations completed: {round(np.mean(iterations_completed), 10):.10f}"
-            )
+            if (i != 0) and (i % app_settings.logging_step == 0):
+                log_message_info(
+                    f"SciPy DE - {optimization_name} - Optimization number {i}."
+                )
+                log_message_info(
+                    f"SciPy DE - {optimization_name} - Average best fitness: {round(np.mean(best_fitness_list), 10):.10f}"
+                )
+                log_message_info(
+                    f"SciPy DE - {optimization_name} - Average iterations completed: {round(np.mean(iterations_completed), 10):.10f}"
+                )
 
-        min_cost_per_generations_per_run.append(fitness_values)
-        final_min_cost = round(np.mean(best_fitness_list), 10)
+            min_cost_per_generations_per_run.append(fitness_values)
+            final_min_cost = round(np.mean(best_fitness_list), 10)
 
     # Prepare final results
     scipy_de_avg_fitness = f"SciPy DE - {optimization_name} - Final average best fitness: {final_min_cost:.10f}"

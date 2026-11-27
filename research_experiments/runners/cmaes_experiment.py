@@ -1,6 +1,7 @@
 import logging
 import math
 import time
+from contextlib import closing
 from typing import Callable, Optional, Tuple
 
 import numpy as np
@@ -10,6 +11,7 @@ from research_experiments.settings.experiment_ga_settings import ExperimentGASet
 from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations
 from research_experiments.utils.experiment_utils import number_of_generations_for_performance_check
+from research_experiments.utils.parallel import effective_workers, run_in_parallel
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +138,8 @@ def execute_cmaes_experiment(
     min_cost_per_generations_per_run = []
     final_min_cost = math.nan
     restarts_per_run: list[int] = []
-    for i in range(app_settings.num_runs):
+    def run_one(i: int) -> dict:
+        """One run. It may be executed by a worker process, so it returns plain data and logs nothing."""
         rng = np.random.default_rng(app_settings.seed + i if seeded else None)
         start_time = time.perf_counter()
         if budget is not None:
@@ -145,63 +148,76 @@ def execute_cmaes_experiment(
             elapsed = time.perf_counter() - start_time
             if evaluations != budget:
                 raise RuntimeError(f"CMA-ES - {optimization_name}, i = {i}: {evaluations} evaluations, the budget is {budget}")
-            restarts_per_run.append(restarts)
+            return dict(elapsed=elapsed, best=best, best_per_generation=best_per_generation, eval_trace=eval_trace,
+                        evaluations=evaluations, restarts=restarts)
+
+        mean = center.copy() if app_settings.cmaes_center_start else _random_mean(rng, lows, highs)
+        optimizer = CMA(mean=mean, sigma=sigma, bounds=cma_bounds,
+                        population_size=app_settings.population_size, seed=_cma_seed(rng, seeded))
+        best = math.inf
+        generations_without_improvement = 0
+        best_per_generation = []  # the best cost found so far, after each generation
+        for _ in range(app_settings.number_of_generations):
+            solutions = []
+            generation_best = math.inf
+            for _ in range(optimizer.population_size):
+                x = optimizer.ask()
+                value = float(cost_function(x))
+                solutions.append((x, value))
+                generation_best = min(generation_best, value)
+            optimizer.tell(solutions)
+            if generation_best < best - MIN_DELTA:
+                generations_without_improvement = 0
+            else:
+                generations_without_improvement += 1
+            best = min(best, generation_best)
+            best_per_generation.append(best)
+            if generations_without_improvement >= app_settings.saturation_criteria or optimizer.should_stop():
+                break
+        elapsed = time.perf_counter() - start_time
+        return dict(elapsed=elapsed, best=best, best_per_generation=best_per_generation, eval_trace=None,
+                    evaluations=None, restarts=None)
+
+    workers = effective_workers(app_settings.workers, app_settings.num_runs)
+    with closing(run_in_parallel(run_one, app_settings.num_runs, app_settings.workers, f"CMA-ES - {optimization_name}",
+                                 seeded=seeded)) as runs:
+        for i, run in enumerate(runs):
+            best, best_per_generation, eval_trace = run["best"], run["best_per_generation"], run["eval_trace"]
+            if budget is not None:
+                restarts_per_run.append(run["restarts"])
             if run_records is not None:
-                run_records.append(RunRecord(time_seconds=elapsed, evaluations=evaluations, generations=len(best_per_generation),
-                                             eval_trace=eval_trace, restarts=restarts))
-        else:
-            mean = center.copy() if app_settings.cmaes_center_start else _random_mean(rng, lows, highs)
-            optimizer = CMA(mean=mean, sigma=sigma, bounds=cma_bounds,
-                            population_size=app_settings.population_size, seed=_cma_seed(rng, seeded))
-            best = math.inf
-            generations_without_improvement = 0
-            best_per_generation = []  # the best cost found so far, after each generation
-            for _ in range(app_settings.number_of_generations):
-                solutions = []
-                generation_best = math.inf
-                for _ in range(optimizer.population_size):
-                    x = optimizer.ask()
-                    value = float(cost_function(x))
-                    solutions.append((x, value))
-                    generation_best = min(generation_best, value)
-                optimizer.tell(solutions)
-                if generation_best < best - MIN_DELTA:
-                    generations_without_improvement = 0
+                if budget is not None:
+                    run_records.append(RunRecord(time_seconds=run["elapsed"], evaluations=run["evaluations"],
+                                                 generations=len(best_per_generation), eval_trace=eval_trace,
+                                                 restarts=run["restarts"], workers=workers))
                 else:
-                    generations_without_improvement += 1
-                best = min(best, generation_best)
-                best_per_generation.append(best)
-                if generations_without_improvement >= app_settings.saturation_criteria or optimizer.should_stop():
-                    break
-            elapsed = time.perf_counter() - start_time
-            if run_records is not None:
-                run_records.append(RunRecord(time_seconds=elapsed, generations=len(best_per_generation)))
+                    run_records.append(RunRecord(time_seconds=run["elapsed"], generations=len(best_per_generation), workers=workers))
 
-        best_fitness_list.append(best)
-        generations_completed.append(len(best_per_generation))
+            best_fitness_list.append(best)
+            generations_completed.append(len(best_per_generation))
 
-        # Get fitness value at the performance checkpoint
-        if budget is not None:
-            # the metrics use the first 25% of the budget, not of the generations
-            fitness_per_generation.append(cost_at_evaluations(best_per_generation, eval_trace, EARLY_WINDOW_SHARE * budget))
-        else:
-            num_of_generations = number_of_generations_for_performance_check(
-                len(best_per_generation), app_settings.percentage_of_generations_for_performance
-            )
-            if num_of_generations > len(best_per_generation):
-                logger.warning(
-                    f"num_of_generations ({num_of_generations}) was > len(best_per_generation) ({len(best_per_generation)})! - {optimization_name}, i = {i}"
+            # Get fitness value at the performance checkpoint
+            if budget is not None:
+                # the metrics use the first 25% of the budget, not of the generations
+                fitness_per_generation.append(cost_at_evaluations(best_per_generation, eval_trace, EARLY_WINDOW_SHARE * budget))
+            else:
+                num_of_generations = number_of_generations_for_performance_check(
+                    len(best_per_generation), app_settings.percentage_of_generations_for_performance
                 )
-                num_of_generations = len(best_per_generation)
-            fitness_per_generation.append(best_per_generation[num_of_generations - 1])
+                if num_of_generations > len(best_per_generation):
+                    logger.warning(
+                        f"num_of_generations ({num_of_generations}) was > len(best_per_generation) ({len(best_per_generation)})! - {optimization_name}, i = {i}"
+                    )
+                    num_of_generations = len(best_per_generation)
+                fitness_per_generation.append(best_per_generation[num_of_generations - 1])
 
-        if (i != 0) and (i % app_settings.logging_step == 0):
-            log_message_info(f"CMA-ES - {optimization_name} - Optimization number {i}.")
-            log_message_info(f"CMA-ES - {optimization_name} - Average best fitness: {round(np.mean(best_fitness_list), 10):.10f}")
-            log_message_info(f"CMA-ES - {optimization_name} - Average generations completed: {round(np.mean(generations_completed), 10):.10f}")
+            if (i != 0) and (i % app_settings.logging_step == 0):
+                log_message_info(f"CMA-ES - {optimization_name} - Optimization number {i}.")
+                log_message_info(f"CMA-ES - {optimization_name} - Average best fitness: {round(np.mean(best_fitness_list), 10):.10f}")
+                log_message_info(f"CMA-ES - {optimization_name} - Average generations completed: {round(np.mean(generations_completed), 10):.10f}")
 
-        min_cost_per_generations_per_run.append(best_per_generation)
-        final_min_cost = round(np.mean(best_fitness_list), 10)
+            min_cost_per_generations_per_run.append(best_per_generation)
+            final_min_cost = round(np.mean(best_fitness_list), 10)
 
     # Prepare final results
     cmaes_avg_fitness = f"CMA-ES - {optimization_name} - Final average best fitness: {final_min_cost:.10f}"

@@ -1,6 +1,7 @@
 import logging
 import math
 import time
+from contextlib import closing
 from typing import Optional, Tuple
 
 import numpy as np
@@ -10,6 +11,7 @@ from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations, seed_run
 from research_experiments.utils.experiment_utils import number_of_generations_for_performance_check
+from research_experiments.utils.parallel import effective_workers, run_in_parallel
 logger = logging.getLogger(__name__)
 
 def execute_gadapt_experiment(ga,
@@ -34,54 +36,71 @@ def execute_gadapt_experiment(ga,
     fitness_per_generation = []
     is_succ = True
     min_cost_per_generations_per_run = []
-    for i in range(app_settings.num_runs):
+
+    def run_one(i: int) -> Optional[dict]:
+        """One run. It may be executed by a worker process, so it returns plain data (None if GAdapt failed) and logs nothing."""
         seed_run(app_settings.seed, i)
         start_time = time.perf_counter()
         results = ga.execute()
         elapsed = time.perf_counter() - start_time
         if not results.success:
-            is_succ = False
-            break
-        min_cost_per_generation = results.min_cost_per_generation
-        record = RunRecord(time_seconds=elapsed, generations=int(results.number_of_iterations))
+            return None
+        run = dict(elapsed=elapsed,
+                   min_cost_per_generation=[float(c) for c in results.min_cost_per_generation],
+                   min_cost=float(results.min_cost),
+                   number_of_iterations=int(results.number_of_iterations))
         if budget is not None:
-            evaluations = [int(e) for e in results.number_of_evaluations_per_generation]
-            if len(evaluations) != len(min_cost_per_generation):
-                raise RuntimeError(
-                    f"GAdapt - {optimization_name}, i = {i}: {len(min_cost_per_generation)} cost values but "
-                    f"{len(evaluations)} evaluation counts per generation")
-            if results.number_of_evaluations > budget:
-                raise RuntimeError(
-                    f"GAdapt - {optimization_name}, i = {i}: {results.number_of_evaluations} evaluations exceed the budget {budget}")
-            # the best cost found so far (the minimum cost of a generation can rise when elitism is off)
-            min_cost_per_generation = [float(c) for c in np.minimum.accumulate(np.asarray(min_cost_per_generation, dtype=float))]
-            record.evaluations = int(results.number_of_evaluations)
-            record.eval_trace = evaluations
-        if run_records is not None:
-            run_records.append(record)
-        min_cost_per_generations_per_run.append(min_cost_per_generation)
-        cost_values.append(results.min_cost)
-        iteration_numbers.append(float(results.number_of_iterations))
-        num_of_generations = number_of_generations_for_performance_check(results.number_of_iterations, app_settings.percentage_of_generations_for_performance)
-        if len(results.min_cost_per_generation) == 0:
-            logger.warning(f"No minimum cost per generation! GAdapt - {optimization_name}, i = {i}")
-            continue
-        if budget is not None:
-            # the metrics use the first 25% of the budget, not of the generations
-            fitness_per_generation.append(cost_at_evaluations(min_cost_per_generation, record.eval_trace, EARLY_WINDOW_SHARE * budget))
-        else:
-            if num_of_generations > len(results.min_cost_per_generation):
-                num_of_generations_old = num_of_generations
-                num_of_generations = len(results.min_cost_per_generation)
-                logger.warning(
-                    f"num_of_generations ({num_of_generations_old}) was > len(results.min_cost_per_generation) ({len(results.min_cost_per_generation)})! - {optimization_name}, i = {i}")
-            fitness_per_generation.append(float(results.min_cost_per_generation[num_of_generations - 1]))
-        if (i != 0) and (i % app_settings.logging_step == 0):
-            final_min_cost = ga_utils.average(cost_values)
-            avg_num_of_it = ga_utils.average(iteration_numbers)
-            log_message_info(f"GAdapt - {optimization_name} - Optimization number {i}.")
-            log_message_info(f"GAdapt - {optimization_name} - Average best fitness: {round(final_min_cost, 10):.10f}")
-            log_message_info(f"GAdapt - {optimization_name} - Average generations completed: {round(avg_num_of_it, 10):.10f}")
+            run["evaluations_per_generation"] = [int(e) for e in results.number_of_evaluations_per_generation]
+            run["number_of_evaluations"] = int(results.number_of_evaluations)
+        return run
+
+    workers = effective_workers(app_settings.workers, app_settings.num_runs)
+    with closing(run_in_parallel(run_one, app_settings.num_runs, app_settings.workers, f"GAdapt - {optimization_name}",
+                                 seeded=app_settings.seed is not None)) as runs:
+        for i, run in enumerate(runs):
+            if run is None:
+                is_succ = False
+                break
+            min_cost_per_generation = run["min_cost_per_generation"]
+            record = RunRecord(time_seconds=run["elapsed"], generations=run["number_of_iterations"], workers=workers)
+            if budget is not None:
+                evaluations = run["evaluations_per_generation"]
+                if len(evaluations) != len(min_cost_per_generation):
+                    raise RuntimeError(
+                        f"GAdapt - {optimization_name}, i = {i}: {len(min_cost_per_generation)} cost values but "
+                        f"{len(evaluations)} evaluation counts per generation")
+                if run["number_of_evaluations"] > budget:
+                    raise RuntimeError(
+                        f"GAdapt - {optimization_name}, i = {i}: {run['number_of_evaluations']} evaluations exceed the budget {budget}")
+                # the best cost found so far (the minimum cost of a generation can rise when elitism is off)
+                min_cost_per_generation = [float(c) for c in np.minimum.accumulate(np.asarray(min_cost_per_generation, dtype=float))]
+                record.evaluations = run["number_of_evaluations"]
+                record.eval_trace = evaluations
+            if run_records is not None:
+                run_records.append(record)
+            min_cost_per_generations_per_run.append(min_cost_per_generation)
+            cost_values.append(run["min_cost"])
+            iteration_numbers.append(float(run["number_of_iterations"]))
+            num_of_generations = number_of_generations_for_performance_check(run["number_of_iterations"], app_settings.percentage_of_generations_for_performance)
+            if len(run["min_cost_per_generation"]) == 0:
+                logger.warning(f"No minimum cost per generation! GAdapt - {optimization_name}, i = {i}")
+                continue
+            if budget is not None:
+                # the metrics use the first 25% of the budget, not of the generations
+                fitness_per_generation.append(cost_at_evaluations(min_cost_per_generation, record.eval_trace, EARLY_WINDOW_SHARE * budget))
+            else:
+                if num_of_generations > len(run["min_cost_per_generation"]):
+                    num_of_generations_old = num_of_generations
+                    num_of_generations = len(run["min_cost_per_generation"])
+                    logger.warning(
+                        f"num_of_generations ({num_of_generations_old}) was > len(results.min_cost_per_generation) ({len(run['min_cost_per_generation'])})! - {optimization_name}, i = {i}")
+                fitness_per_generation.append(float(run["min_cost_per_generation"][num_of_generations - 1]))
+            if (i != 0) and (i % app_settings.logging_step == 0):
+                final_min_cost = ga_utils.average(cost_values)
+                avg_num_of_it = ga_utils.average(iteration_numbers)
+                log_message_info(f"GAdapt - {optimization_name} - Optimization number {i}.")
+                log_message_info(f"GAdapt - {optimization_name} - Average best fitness: {round(final_min_cost, 10):.10f}")
+                log_message_info(f"GAdapt - {optimization_name} - Average generations completed: {round(avg_num_of_it, 10):.10f}")
     final_average_generations_completed = math.nan
     final_min_cost = math.nan
     mean_fitness_per_generation = math.nan

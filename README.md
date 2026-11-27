@@ -153,6 +153,8 @@ GeneticAlgorithmExperiments/
 │   └── utils/                       # Logging, CSV, plotting utilities
 │       ├── exp_logging.py
 │       ├── csv_writter.py
+│       ├── parallel.py              # --workers: parallel execution of the runs
+│       ├── blas_threads.py
 │       ├── analyze_ga_results_from_csv.py
 │       ├── data_aggregation.py
 │       ├── plot_fitness_per_generation.py
@@ -263,6 +265,7 @@ their own values for some of them, see [Default Configuration](#default-configur
 | `--evaluations_per_variable` | `10000` | Budget per decision variable in the `evaluations_per_variable` mode |
 | `--max_evaluations` | `20000` | Budget in the `fixed_evaluations` mode (the same for every number of variables) |
 | `--seed` | not set | If set, run `i` of every strategy uses seed `seed + i` (`random`, `numpy.random`, SciPy DE `rng`, CMA-ES). Unset: unseeded runs |
+| `--workers` | `1` | Number of worker processes that execute the runs of a strategy in parallel; `1` runs them one after another, `0` uses one process per CPU (see [Parallel runs](#parallel-runs)) |
 
 > **Removed option.** `--mutation_ratio` no longer exists: the mutation probabilities of the PyGAD strategies are set directly with `--pygad_random_mutation_probability` and `--pygad_adaptive_mutation_probabilities`. Passing it prints a warning.
 >
@@ -297,6 +300,29 @@ The CMA-ES start is a uniformly random point in **all** modes (`--cmaes_center_s
 python research_experiment.py --budget_mode fixed_evaluations --max_evaluations 20000 --seed 1
 python research_experiment.py --budget_mode evaluations_per_variable --evaluations_per_variable 10000 --variable_numbers 2 7 20
 ```
+
+### Parallel runs
+
+The runs of a strategy (1000 by default) are independent, so `--workers N` executes them on `N` worker processes instead of one after
+another (`--workers 0`: one process per CPU). The default is `1`, the previous behaviour.
+
+```bash
+python research_experiment.py --budget_mode evaluations_per_variable --evaluations_per_variable 200 --workers 8
+```
+
+- **Results.** With `--seed`, run `i` uses seed `seed + i` whichever process executes it, so the results (costs, evaluations, curves) are
+  the same for any number of workers. Without `--seed` the runs are unseeded, as before, and every worker is seeded from the operating
+  system. The strategies are still run one after another; only the runs of one strategy are distributed. The confidence bands of the
+  plots are bootstrapped with an unseeded generator, so they vary between executions with or without workers.
+- **Run times.** The wall-clock time of a run (`time_seconds`) is measured while the other workers are busy, so it is a little longer than
+  in a serial run (in a CMA-ES test with 50 variables: 7% with 4 workers, 17% with 8). The number of workers is saved with every run (`workers` column of
+  `run_stats_*.csv`). Compare the times of strategies only within one experiment, or with the same number of workers; use `--workers 1`
+  for a clean timing study. Use at most as many workers as the machine has physical cores; the speed-up is roughly the number of cores
+  used (32 CMA-ES runs with 50 variables: 103 s serially, 30 s with 4 workers, 18 s with 8).
+- **BLAS threads.** With `--workers` other than 1, `research_experiment.py` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`,
+  `VECLIB_MAXIMUM_THREADS` and `NUMEXPR_NUM_THREADS` to `1` (unless they are already set), so that the processes do not oversubscribe the cores.
+- **Platforms.** The workers are forked (macOS, Linux). Where fork is not available (Windows) the runs are executed one after another,
+  and this is logged.
 
 ### Shifted and rotated functions
 

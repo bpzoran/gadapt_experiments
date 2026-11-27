@@ -1,6 +1,7 @@
 import logging
 import math
 import time
+from contextlib import closing
 from typing import Optional, Tuple
 
 import numpy as np
@@ -9,6 +10,7 @@ from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations, seed_run
 from research_experiments.utils.experiment_utils import number_of_generations_for_performance_check
+from research_experiments.utils.parallel import effective_workers, run_in_parallel
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +89,9 @@ def execute_pygad_experiment(pygad_creator,
     generations_completed = []
     min_cost_per_generations_per_run = []
     final_min_cost = math.nan
-    for i in range(app_settings.num_runs):
+
+    def run_one(i: int) -> dict:
+        """One run. It may be executed by a worker process, so it returns plain data and logs nothing."""
         # Create genetic algorithm optimizer
         seed_run(app_settings.seed, i)  # the initial population is random
         ga_instance = pygad_creator()
@@ -95,6 +99,7 @@ def execute_pygad_experiment(pygad_creator,
         if budget is not None:
             calls, eval_trace = _install_budget_hooks(ga_instance, budget, optimization_name)
         else:
+            calls, eval_trace = None, None
             fitness_values.append(find_fitness_for_first_generation(ga_instance.fitness_func, ga_instance.initial_population))
             def callback_generation(ga_inst):
                 fitness_values.append(ga_instance.best_solution()[1])
@@ -124,38 +129,51 @@ def execute_pygad_experiment(pygad_creator,
                     f"but {len(eval_trace)} evaluation counts")
             # best so far; the fitness is the negated cost
             fitness_values = [float(v) for v in np.maximum.accumulate(np.asarray(best_fitness, dtype=float))]
+        return dict(elapsed=elapsed, generations_completed=int(ga_instance.generations_completed), fitness_values=fitness_values,
+                    eval_trace=list(eval_trace) if budget is not None else None,
+                    evaluations=int(calls[0]) if budget is not None else None,
+                    best_solutions_fitness=[float(v) for v in ga_instance.best_solutions_fitness])
+
+    workers = effective_workers(app_settings.workers, app_settings.num_runs)
+    with closing(run_in_parallel(run_one, app_settings.num_runs, app_settings.workers, f"PyGAD - {optimization_name}",
+                                 seeded=app_settings.seed is not None)) as runs:
+        for i, run in enumerate(runs):
+            fitness_values, eval_trace = run["fitness_values"], run["eval_trace"]
+            best_solutions_fitness = run["best_solutions_fitness"]
+            generations_completed_in_run = run["generations_completed"]
             if run_records is not None:
-                run_records.append(RunRecord(time_seconds=elapsed, evaluations=int(calls[0]),
-                                             generations=ga_instance.generations_completed + 1, eval_trace=list(eval_trace)))
-        elif run_records is not None:
-            run_records.append(RunRecord(time_seconds=elapsed, generations=ga_instance.generations_completed + 1))
+                if budget is not None:
+                    run_records.append(RunRecord(time_seconds=run["elapsed"], evaluations=run["evaluations"],
+                                                 generations=generations_completed_in_run + 1, eval_trace=eval_trace, workers=workers))
+                else:
+                    run_records.append(RunRecord(time_seconds=run["elapsed"], generations=generations_completed_in_run + 1, workers=workers))
 
-        # Get the best solution
-        best_fitness_list.append(fitness_values[-1])
-        generations_completed.append(ga_instance.generations_completed + 1)
-        num_of_generations = number_of_generations_for_performance_check(ga_instance.generations_completed + 1, app_settings.percentage_of_generations_for_performance)
+            # Get the best solution
+            best_fitness_list.append(fitness_values[-1])
+            generations_completed.append(generations_completed_in_run + 1)
+            num_of_generations = number_of_generations_for_performance_check(generations_completed_in_run + 1, app_settings.percentage_of_generations_for_performance)
 
 
-        if budget is not None:
-            # the metrics use the first 25% of the budget, not of the generations
-            fitness_per_generation.append(cost_at_evaluations([-fv for fv in fitness_values], eval_trace, EARLY_WINDOW_SHARE * budget))
-        else:
-            if len(ga_instance.best_solutions_fitness) == 0:
-                logger.warning(f"No minimum cost per generation! PyGAD - {optimization_name}, i = {i}")
-                continue
-            if num_of_generations > len(ga_instance.best_solutions_fitness):
-                num_of_generations_old = num_of_generations
-                num_of_generations = len(ga_instance.best_solutions_fitness)
-                logger.warning(
-                    f"num_of_generations ({num_of_generations_old}) was > len(results.min_cost_per_generation) ({len(ga_instance.best_solutions_fitness)})! - {optimization_name}, i = {i}")
-            fitness_per_generation.append(-ga_instance.best_solutions_fitness[num_of_generations - 1])
-        if (i != 0) and (i % app_settings.logging_step == 0):
-            log_message_info(f"PyGAD - {optimization_name} - Optimization number {i}.")
-            log_message_info(f"PyGAD - {optimization_name} - Average best fitness: {round(-np.mean(best_fitness_list), 10):.10f}")
-            log_message_info(
-                f"PyGAD - {optimization_name} - Average generations completed: {round(np.mean(generations_completed), 10):.10f}")
-        min_cost_per_generations_per_run.append([-fv for fv in fitness_values])
-        final_min_cost = round(-np.mean(best_fitness_list), 10)
+            if budget is not None:
+                # the metrics use the first 25% of the budget, not of the generations
+                fitness_per_generation.append(cost_at_evaluations([-fv for fv in fitness_values], eval_trace, EARLY_WINDOW_SHARE * budget))
+            else:
+                if len(best_solutions_fitness) == 0:
+                    logger.warning(f"No minimum cost per generation! PyGAD - {optimization_name}, i = {i}")
+                    continue
+                if num_of_generations > len(best_solutions_fitness):
+                    num_of_generations_old = num_of_generations
+                    num_of_generations = len(best_solutions_fitness)
+                    logger.warning(
+                        f"num_of_generations ({num_of_generations_old}) was > len(results.min_cost_per_generation) ({len(best_solutions_fitness)})! - {optimization_name}, i = {i}")
+                fitness_per_generation.append(-best_solutions_fitness[num_of_generations - 1])
+            if (i != 0) and (i % app_settings.logging_step == 0):
+                log_message_info(f"PyGAD - {optimization_name} - Optimization number {i}.")
+                log_message_info(f"PyGAD - {optimization_name} - Average best fitness: {round(-np.mean(best_fitness_list), 10):.10f}")
+                log_message_info(
+                    f"PyGAD - {optimization_name} - Average generations completed: {round(np.mean(generations_completed), 10):.10f}")
+            min_cost_per_generations_per_run.append([-fv for fv in fitness_values])
+            final_min_cost = round(-np.mean(best_fitness_list), 10)
     pygad_avg_fitness = f"PyGAD - {optimization_name} - Final average best fitness: {final_min_cost:.10f}"
     final_average_generations_completed = round(np.mean(generations_completed), 10)
     pygad_avg_generation_number = f"PyGAD - {optimization_name} - Final average generations completed: {final_average_generations_completed:.10f}"

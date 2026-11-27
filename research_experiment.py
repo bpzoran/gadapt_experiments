@@ -1,5 +1,11 @@
 # research_experiment.py
 import os
+import sys
+
+# with --workers other than 1: one BLAS thread per process; this has to happen before numpy is imported
+from research_experiments.utils.blas_threads import limit_blas_threads_from_arguments
+limit_blas_threads_from_arguments(sys.argv)
+
 from importlib import import_module
 from pathlib import Path
 from typing import Callable, List, Optional

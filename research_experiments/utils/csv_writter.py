@@ -80,7 +80,8 @@ def run_stats_to_csv(records_per_strategy: dict, experiment_name: str, function_
     """
     Per-run statistics, one row per (strategy, run): the number of evaluations the algorithm made (empty when they
     are not counted, in the "generations" mode), the wall-clock time of the optimisation only, the number of
-    generations and, for CMA-ES in the budget modes, the number of restarts, and the transform of the function.
+    generations and, for CMA-ES in the budget modes, the number of restarts, the transform of the function and the number
+    of worker processes that executed the runs (the wall-clock time depends on it).
     """
     app_settings = ExperimentGASettings()
     directory = app_settings.csv_path
@@ -88,7 +89,7 @@ def run_stats_to_csv(records_per_strategy: dict, experiment_name: str, function_
     file_path = os.path.join(directory, f"run_stats_{experiment_name}.csv")
     with open(file_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["experiment", "strategy", "run", "evaluations", "time_seconds", "generations", "restarts", "function_transform"])
+        writer.writerow(["experiment", "strategy", "run", "evaluations", "time_seconds", "generations", "restarts", "function_transform", "workers"])
         for strategy, records in records_per_strategy.items():
             for run_idx, record in enumerate(records, start=1):
                 writer.writerow([experiment_name, strategy, run_idx,
@@ -96,7 +97,7 @@ def run_stats_to_csv(records_per_strategy: dict, experiment_name: str, function_
                                  record.time_seconds,
                                  "" if record.generations is None else record.generations,
                                  "" if record.restarts is None else record.restarts,
-                                 function_transform])
+                                 function_transform, record.workers])
     return file_path
 
 def results_to_csv(results: dict, experiment_name: str) -> None:

@@ -22,8 +22,8 @@ BASE_OUTPUT_DIR="$RESULTS_DIR"
 DIMENSIONS=(60)  # Default dimensions to test
 SATURATION_CRITERIAS=(20)
 KEEP_ELITISM_PERCENTAGE=50     # Share of the best candidate solutions kept in the population (and used as mating parents)
-PERCENTAGE_OF_MUTATION_CANDIDATE_SOLUTIONS=60
-PERCENTAGE_OF_MUTATION_DECISION_VARIABLES=60
+PERCENTAGE_OF_MUTATION_CANDIDATE_SOLUTIONS=50
+PERCENTAGE_OF_MUTATION_DECISION_VARIABLES=70
 PERCENTAGE_OF_GENERATIONS_FOR_PERFORMANCE=0.25   # Length of the early phase used by the REC metric
 NUMBER_OF_GENERATIONS=600
 SCIPY_DE_ENABLED=true
@@ -93,6 +93,7 @@ echo "Experiment complete. Results saved to $RESULTS_DIR"
 #   --evaluations_per_variable (default: 10000; budget B = this x variables, with --budget_mode evaluations_per_variable)
 #   --max_evaluations (default: 20000; budget B for every dimension, with --budget_mode fixed_evaluations)
 #   --seed (default: not set; run i uses seed + i)
+#   --workers (default: 1; number of processes that execute the runs in parallel, 0 = one per CPU), e.g.: ./run --workers 8
 #
 # **Floats:**
 #   --percentage_of_mutation_candidate_solutions (default: 60)

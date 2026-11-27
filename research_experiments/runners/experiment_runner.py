@@ -27,6 +27,9 @@ def run_experiment(experiment: Callable) -> None:
                         help="Budget mode evaluations_per_variable: budget B = evaluations_per_variable x number of variables (default 10000)")
     parser.add_argument("--max_evaluations", type=int,
                         help="Budget mode fixed_evaluations: budget B = max_evaluations for every number of variables (default 20000)")
+    parser.add_argument("--workers", type=int,
+                        help="Number of worker processes that execute the runs of a strategy in parallel: 1 (default) one run after another, "
+                             "0 one process per CPU. The results do not depend on it when --seed is set; the run times do")
     parser.add_argument("--seed", type=int,
                         help="Seed of run 0; run i of every strategy uses seed + i. Not set (unseeded runs) by default")
 
@@ -96,6 +99,7 @@ def run_experiment(experiment: Callable) -> None:
     if args.evaluations_per_variable is not None: app_settings.evaluations_per_variable = args.evaluations_per_variable
     if args.max_evaluations is not None: app_settings.max_evaluations = args.max_evaluations
     if args.seed is not None: app_settings.seed = args.seed
+    if args.workers is not None: app_settings.workers = args.workers
     if args.budget_mode is not None: app_settings.budget_mode = args.budget_mode
     if args.function_transform is not None: app_settings.function_transform = args.function_transform
     if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start

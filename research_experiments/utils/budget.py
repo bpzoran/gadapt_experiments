@@ -31,6 +31,8 @@ class RunRecord:
     eval_trace: Optional[list[int]] = None
     # CMA-ES: number of restarts
     restarts: Optional[int] = None
+    # number of processes that executed the runs of the strategy (the run time depends on it, see utils/parallel.py)
+    workers: int = 1
 
 
 class CountingFunction:

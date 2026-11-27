@@ -57,6 +57,7 @@ class ExperimentGASettings:
         max_evaluations: int = 20000,
         seed: int | None = None,
         function_transform: str = "none",
+        workers: int = 1,
         log_to_file: bool = True,
         plot_stat = "mean",
         plot_band = "ci",
@@ -108,6 +109,7 @@ class ExperimentGASettings:
         self._max_evaluations_ = None
         self._seed_ = None
         self._function_transform_ = None
+        self._workers_ = None
 
         self._population_size = population_size
         self._percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
@@ -148,6 +150,7 @@ class ExperimentGASettings:
         self.max_evaluations = max_evaluations
         self.seed = seed
         self.function_transform = function_transform
+        self.workers = workers
         self.backup_settings()
 
         self._initialized = True
@@ -192,6 +195,7 @@ class ExperimentGASettings:
         self._max_evaluations_ = self.max_evaluations
         self._seed_ = self.seed
         self._function_transform_ = self.function_transform
+        self._workers_ = self.workers
 
     def restore_settings(self):
         self.population_size = self._population_size_
@@ -233,6 +237,7 @@ class ExperimentGASettings:
         self.max_evaluations = self._max_evaluations_
         self.seed = self._seed_
         self.function_transform = self._function_transform_
+        self.workers = self._workers_
 
     @property
     def population_size(self) -> int:
@@ -626,6 +631,17 @@ class ExperimentGASettings:
             raise ValueError(f"function_transform must be one of {', '.join(FUNCTION_TRANSFORMS)}")
         self._function_transform = value
 
+    @property
+    def workers(self) -> int:
+        """Number of processes that execute the runs of a strategy: 1 (default) one after another, 0 one per CPU, n > 1 n processes."""
+        return self._workers
+
+    @workers.setter
+    def workers(self, value: int):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("workers must be an integer >= 0 (1 = serial, 0 = one process per CPU)")
+        self._workers = value
+
     def get_evaluation_budget(self, number_of_variables: int) -> int | None:
         """
         The budget B of cost-function evaluations for a problem with `number_of_variables` decision variables,
@@ -676,6 +692,7 @@ class ExperimentGASettings:
             f"evaluations_per_variable={self.evaluations_per_variable}, "
             f"max_evaluations={self.max_evaluations}, "
             f"seed={self.seed}, "
-            f"function_transform={self.function_transform}"
+            f"function_transform={self.function_transform}, "
+            f"workers={self.workers}"
             f")"
         )
