@@ -321,8 +321,13 @@ python research_experiment.py --budget_mode evaluations_per_variable --evaluatio
   used (32 CMA-ES runs with 50 variables: 103 s serially, 30 s with 4 workers, 18 s with 8).
 - **BLAS threads.** With `--workers` other than 1, `research_experiment.py` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`,
   `VECLIB_MAXIMUM_THREADS` and `NUMEXPR_NUM_THREADS` to `1` (unless they are already set), so that the processes do not oversubscribe the cores.
-- **Platforms.** The workers are forked (macOS, Linux). Where fork is not available (Windows) the runs are executed one after another,
-  and this is logged.
+- **Platforms.** On macOS and Linux the workers are forked. Windows cannot fork, so there the workers are started with `spawn`: every
+  worker is a new Python process that imports the libraries (a few seconds), and the run is sent to it with `cloudpickle` (a dependency
+  of PyGAD, also listed in `requirements.txt`). The results are the same as with forked workers: with `--seed` they do not depend on the
+  platform or the number of workers. The start-up cost is paid once per strategy and use case, so `--workers` pays off for experiments
+  with runs of at least several seconds (for example 50 variables with 800 evaluations per variable), and not for a quick test with a few
+  cheap runs. At most 61 workers can be used on Windows. If `cloudpickle` is missing, or a run cannot be sent to the workers, the
+  runs are executed one after another and this is logged.
 
 ### Shifted and rotated functions
 
