@@ -318,7 +318,7 @@ def generate_results(input_path: str, outdir: str):
     standard_funcs = [
         "Sphere Function", "Rosenbrock Function", "Ackley Function", "Rastrigin Function",
         "Griewank Function", "Beale Function", "Himmelblau Function", "Booth Function",
-        "Styblinski Tang Function"
+        "Styblinski Tang Function", "Schwefel 1 2 Function", "Expanded Schaffer F6 Function"
     ]
     custom_funcs = [
         "Highly Coupled Trigonometric Function",

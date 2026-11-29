@@ -37,6 +37,8 @@ TRANSFORMABLE_FUNCTIONS: dict[str, float] = {
     "griewank_func": 0.0,
     "rosenbrock_func": 1.0,
     "styblinski_tang_func": -2.903534,
+    "schwefel_1_2_func": 0.0,
+    "expanded_schaffer_f6_func": 0.0,
 }
 
 # the bounds of the use cases of these functions; used only to generate the published instances
@@ -47,6 +49,8 @@ DEFAULT_BOUNDS: dict[str, tuple[float, float]] = {
     "griewank_func": (-50.0, 50.0),
     "rosenbrock_func": (0.5, 1.5),
     "styblinski_tang_func": (-5.0, 5.0),
+    "schwefel_1_2_func": (-100.0, 100.0),
+    "expanded_schaffer_f6_func": (-100.0, 100.0),
 }
 
 PUBLISHED_NUMBERS_OF_VARIABLES = (2, 7, 20, 30, 50)

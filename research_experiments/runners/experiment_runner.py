@@ -73,7 +73,7 @@ def run_experiment(experiment: Callable) -> None:
                         help="Parent selection of the PyGAD strategies: roulette_wheel (as in GAdapt), or a PyGAD type: sss, rws, sus, rank, random, tournament")
     parser.add_argument("--scipy_de_strategy", type=str, help="Strategy of SciPy Differential Evolution, e.g. best1exp")
     parser.add_argument("--function_transform", type=str, choices=FUNCTION_TRANSFORMS,
-                        help="Transformation of the scalable benchmark functions (Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, "
+                        help="Transformation of the scalable benchmark functions (Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, Schwefel 1.2, Expanded Schaffer F6, "
                              "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
     parser.add_argument("--gadapt_config", type=str,
                         help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"

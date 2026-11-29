@@ -93,8 +93,8 @@ def aggregate_convergence(
 GAP_FLOOR = 1e-16
 
 # Known global minima (f*). Styblinski-Tang scales with the number of variables.
-_ZERO_OPTIMUM_FUNCTIONS = ("ackley", "beale", "booth", "griewank", "himmelblau",
-                           "rastrigin", "rosenbrock", "sphere")
+_ZERO_OPTIMUM_FUNCTIONS = ("ackley", "beale", "booth", "expanded_schaffer_f6", "griewank", "himmelblau",
+                           "rastrigin", "rosenbrock", "schwefel_1_2", "sphere")
 _STYBLINSKI_TANG_PER_VARIABLE = -39.16616570377142
 
 
