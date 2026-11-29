@@ -45,6 +45,18 @@ $PYGAD_RANDOM_MUTATION_ENABLED = "true"
 $GADAPT_DIVERSITY_MUTATION_ENABLED = "true"
 $GADAPT_RANDOM_MUTATION_ENABLED = "false"
 
+# --- GAdapt configuration and functions ---
+# Configuration of GAdapt with diversity mutation (research_experiments\settings\gadapt_configs): all_functions (optimized for the
+# six scalable functions together), separable_functions (optimized for Sphere, Rastrigin and Styblinski-Tang) or rotated_functions
+# (optimized for the shifted and rotated functions, --function_transform shifted_rotated), or the path of
+# your own .py file that defines GADAPT_PARAMETERS (and, optionally, USE_CASES).
+$GADAPT_CONFIG = "all_functions"
+# Use cases (functions) to run. Empty = the functions of the GAdapt configuration (all_functions and rotated_functions: 4 5 6 7 8 11,
+# separable_functions: 4 6 11; all of them if the configuration names none). Set here, or with --usecase, they override the configuration.
+# 4 Sphere, 5 Rosenbrock, 6 Rastrigin, 7 Ackley, 8 Griewank, 11 Styblinski-Tang, 9 Beale, 10 Himmelblau, 12 Booth, 1-3 trigonometric.
+# E.g. $USE_CASES = @(4, 6, 11)
+$USE_CASES = @()
+
 # --- Strategy-specific settings ---
 $PYGAD_PARENT_SELECTION = "roulette_wheel"       # roulette_wheel (as in GAdapt), or a PyGAD type: sss, rws, sus, rank, random, tournament
 $PYGAD_RANDOM_MUTATION_PROBABILITY = "0.1"
@@ -80,6 +92,9 @@ $optionalArguments = @()
 if ($NORMAL_DISTRIBUTION_MUTATION_MIN_STD_DEV_DECAY_GENERATIONS -ne "") {
     $optionalArguments += @("--normal_distribution_mutation_min_std_dev_decay_generations", $NORMAL_DISTRIBUTION_MUTATION_MIN_STD_DEV_DECAY_GENERATIONS)
 }
+if ($USE_CASES.Count -gt 0) {
+    $optionalArguments += @("--usecase") + @($USE_CASES | ForEach-Object { [string]$_ })
+}
 try {
     & $python -u research_experiment.py `
         --num_runs $NUM_RUNS `
@@ -103,6 +118,7 @@ try {
         --pygad_adaptive_mutation_probabilities $PYGAD_ADAPTIVE_MUTATION_PROBABILITIES `
         --scipy_de_strategy $SCIPY_DE_STRATEGY `
         --cmaes_sigma_fraction $CMAES_SIGMA_FRACTION `
+        --gadapt_config $GADAPT_CONFIG `
         @optionalArguments `
         @args
 
@@ -128,6 +144,7 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --num_runs (default: 1000)
    --logging_step (default: 50)
    --saturation_criteria (default: 20)
+   --gadapt_config (default: "all_functions"; or separable_functions, or the path of a .py file that defines GADAPT_PARAMETERS)
    --workers (default: 1; the runs are executed one after another. Parallel runs need fork, which Windows does not have)
 
  **Floats:**

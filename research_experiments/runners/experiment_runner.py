@@ -1,8 +1,12 @@
 import argparse
 from typing import Callable
 
-from research_experiments.utils.exp_logging import init_logging
+from research_experiments.utils.exp_logging import init_logging, log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings, BUDGET_MODES, FUNCTION_TRANSFORMS
+from research_experiments.settings.gadapt_configs import load_gadapt_use_cases
+
+_logged_use_cases = [None]
+
 
 def str2bool(v):
     if isinstance(v, bool):
@@ -71,6 +75,10 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--function_transform", type=str, choices=FUNCTION_TRANSFORMS,
                         help="Transformation of the scalable benchmark functions (Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, "
                              "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
+    parser.add_argument("--gadapt_config", type=str,
+                        help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"
+                             "gadapt_configs (all_functions, the default, or separable_functions), or the path of a .py file that defines "
+                             "GADAPT_PARAMETERS. It replaces the common population size, elitism and mutation percentages for that strategy")
     parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
                         help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
                              "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "
@@ -88,6 +96,7 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--usecase", type=str, nargs='+', help="Use cases")
 
     args, unknown = parser.parse_known_args()
+    use_case_source = None
 
     app_settings = ExperimentGASettings()
 
@@ -101,6 +110,7 @@ def run_experiment(experiment: Callable) -> None:
     if args.seed is not None: app_settings.seed = args.seed
     if args.workers is not None: app_settings.workers = args.workers
     if args.budget_mode is not None: app_settings.budget_mode = args.budget_mode
+    if args.gadapt_config is not None: app_settings.gadapt_config = args.gadapt_config
     if args.function_transform is not None: app_settings.function_transform = args.function_transform
     if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start
     
@@ -115,6 +125,7 @@ def run_experiment(experiment: Callable) -> None:
     if args.percentage_of_generations_for_performance is not None: app_settings.percentage_of_generations_for_performance = args.percentage_of_generations_for_performance
 
     if args.plot_fitness is not None: app_settings.plot_fitness = args.plot_fitness
+    if args.gadapt_diversity_mutation_enabled is not None: app_settings.gadapt_diversity_mutation_enabled = args.gadapt_diversity_mutation_enabled
     if args.gadapt_random_mutation_enabled is not None: app_settings.gadapt_random_mutation_enabled = args.gadapt_random_mutation_enabled
     if args.pygad_random_mutation_enabled is not None: app_settings.pygad_random_mutation_enabled = args.pygad_random_mutation_enabled
     if args.pygad_adaptive_mutation_enabled is not None: app_settings.pygad_adaptive_mutation_enabled = args.pygad_adaptive_mutation_enabled
@@ -138,6 +149,13 @@ def run_experiment(experiment: Callable) -> None:
             parts = item.replace('_', ' ').replace(',', ' ').split()
             use_cases.extend([int(p) for p in parts])
         app_settings.use_cases = use_cases
+        use_case_source = "the command line or run file (--usecase)"
+    elif app_settings.gadapt_diversity_mutation_enabled:
+        # no functions were chosen: the functions of the GAdapt configuration, if it names any (otherwise all of them run)
+        config_use_cases = load_gadapt_use_cases(app_settings.gadapt_config)
+        if config_use_cases is not None:
+            app_settings.use_cases = config_use_cases
+            use_case_source = f"the GAdapt configuration '{app_settings.gadapt_config}'"
 
     if "--mutation_ratio" in unknown:
         print("WARNING: --mutation_ratio was removed and is ignored. The mutation probabilities of the PyGAD strategies are set with "
@@ -147,5 +165,12 @@ def run_experiment(experiment: Callable) -> None:
 
     if app_settings.csv_path is None:
         init_logging(log_to_file=app_settings.log_to_file, logging_dir=app_settings.base_output_dir or "")
+
+    # the arguments are parsed again by the main() of every use case: the use cases are logged once
+    message = (f"Use cases to run: {' '.join(str(u) for u in app_settings.use_cases)} (from {use_case_source})"
+               if app_settings.use_cases is not None else "Use cases to run: all")
+    if message != _logged_use_cases[0]:
+        _logged_use_cases[0] = message
+        log_message_info(message)
 
     experiment()

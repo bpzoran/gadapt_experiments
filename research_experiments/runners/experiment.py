@@ -26,6 +26,7 @@ from research_experiments.runners.cmaes_experiment import execute_cmaes_experime
 from research_experiments.functions.transformed import (TRANSFORMABLE_FUNCTIONS, make_transformed_function,
                                                         transform_prefix)
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
+from research_experiments.settings.gadapt_configs import load_gadapt_config
 from research_experiments.utils.experiment_utils import transform_function_string, get_fitness_range, summarize_ga, \
     number_of_generations_for_performance_check
 from research_experiments.utils.plot_fitness_per_generation import plot_convergence_curve
@@ -258,28 +259,15 @@ class Experiment:
                 ga, name, result_list, run_records=records, budget=budget)))
         if self.app_settings.gadapt_diversity_mutation_enabled:
             ##### GADAPT OPTIMIZATION WITH DIVERSITY MUTATION ###############
-            # The ten parameters below were optimized for all the benchmark functions together (Sphere, Rosenbrock, Rastrigin,
-            # Ackley, Griewank, Styblinski-Tang; shifted, 50 variables, 800 evaluations per variable) by
-            # gadapt_hyperparameter_optimization (study all-functions-50d, 250 trials, gadapt 0.5.6). On fresh seeds the mean
-            # log10 gap fell from -1.72 to -3.45 (better on all six functions, Griewank only slightly). They replace the
-            # common population size, elitism and mutation percentages for this strategy only (the population size is
-            # therefore not shared with the other strategies); not validated for other numbers of variables or budgets.
+            # The parameters come from the GAdapt configuration chosen with --gadapt_config (settings/gadapt_configs): they replace
+            # the common population size, elitism and mutation percentages for this strategy only.
+            gadapt_parameters = load_gadapt_config(self.app_settings.gadapt_config)
+            log_message_info(f"GAdapt diversity mutation uses the configuration '{self.app_settings.gadapt_config}': "
+                             + ", ".join(f"{k}={v!r}" for k, v in gadapt_parameters.items()))
             ga = self._create_gadapt(
                 budget,
-                population_size=30,
-                keep_elitism_percentage=59.57,
-                percentage_of_mutation_candidate_solutions=76.47,
-                percentage_of_mutation_decision_variables=5.496,
-                population_mutation="cost_diversity, parent_diversity, random",
-                candidate_solution_mutation="random",
-                decision_variable_mutation="cost_diversity, random",
-                parent_selection="roulette_wheel",
-                crossover_probability=0.5837,
-                immigration_number=0,
-                crossover="uniform",
-                ensure_unique_individuals=False,
+                **gadapt_parameters,
                 normal_distribution_mutation_min_std_dev_decay_generations=self.app_settings.normal_distribution_mutation_min_std_dev_decay_generations,
-                mutation_focus_generations=None,
                 logging=False)
 
             # Addition of variables with specified ranges and steps

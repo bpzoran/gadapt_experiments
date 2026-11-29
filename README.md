@@ -149,7 +149,11 @@ GeneticAlgorithmExperiments/
 │   │   ├── scipy_de_experiment.py
 │   │   └── cmaes_experiment.py
 │   ├── settings/                    # Singleton experiment settings
-│   │   └── experiment_ga_settings.py
+│   │   ├── experiment_ga_settings.py
+│   │   └── gadapt_configs/          # --gadapt_config: parameters of GAdapt with diversity mutation
+│   │       ├── all_functions.py
+│   │       ├── separable_functions.py
+│   │       └── rotated_functions.py
 │   └── utils/                       # Logging, CSV, plotting utilities
 │       ├── exp_logging.py
 │       ├── csv_writter.py
@@ -343,6 +347,44 @@ and run. The transform is part of the experiment and file names (`Shifted Rotate
 `Function transform` column is added to the summary CSVs (`function_transform` in `run_stats_*.csv` and `per_run_min_fitness.csv`).
 Note that the Sphere is rotation-invariant, so `rotated` Sphere is the same function as the original one.
 
+### GAdapt configurations
+
+The parameters of GAdapt with diversity mutation are not set in the code but in a configuration file, which the run files (`run`,
+`run.ps1`: `GADAPT_CONFIG`) or the command line (`--gadapt_config`) choose. A configuration also names the functions it is meant
+for (`USE_CASES`). If the run file (`USE_CASES`) or the command line (`--usecase`) names functions, those run instead, so any
+configuration can be combined with any functions.
+
+| Configuration | Optimized for (its `USE_CASES`) | Validated for |
+|---------------|---------------|---------------|
+| `all_functions` (default) | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank and Styblinski-Tang together (use cases 4 5 6 7 8 11) | shifted functions, 50 variables, 800 evaluations per variable |
+| `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11) | shifted functions, 50 variables, 800 evaluations per variable |
+| `rotated_functions` | the shifted and rotated functions, the six scalable ones (use cases 4 5 6 7 8 11) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable. Weak evidence: better on three functions, worse on two (see the file) |
+
+Which functions run, in order of priority: `--usecase` on the command line, `USE_CASES` in the run file (both override), the
+`USE_CASES` of the configuration, all the use cases (when none of them names any). The configuration's functions apply only when GAdapt
+with diversity mutation is enabled. The chosen use cases are logged at the start. Note that with the default configuration only the six
+scalable functions run; to include Beale, Himmelblau and Booth as well, name the use cases in the run file or on the command line.
+
+```bash
+# in run / run.ps1:  GADAPT_CONFIG="separable_functions"   (USE_CASES stays empty: the configuration's functions run)
+./run --gadapt_config separable_functions --function_transform shifted \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
+```
+
+A configuration is a Python module in `research_experiments/settings/gadapt_configs/` that defines `GADAPT_PARAMETERS`, a dict with the
+ten optimized parameters (`population_size`, `keep_elitism_percentage`, `percentage_of_mutation_candidate_solutions`,
+`percentage_of_mutation_decision_variables`, `population_mutation`, `candidate_solution_mutation`, `decision_variable_mutation`,
+`crossover_probability`, `immigration_number`, `crossover`) and optionally `parent_selection`, `ensure_unique_individuals` and
+`mutation_focus_generations`, and `USE_CASES`, the list of use cases it is meant for. A missing or unknown parameter is an error. The docstring of each file says how its parameters were found
+and what they were validated for. Your own configuration is a `.py` file of the same form, chosen by its path
+(`--gadapt_config my_config.py`).
+
+The configuration replaces the common `--population_size`, `--keep_elitism_percentage` and `--percentage_of_mutation_*` settings for
+GAdapt with diversity mutation only; PyGAD, SciPy DE and CMA-ES keep using the common settings (so GAdapt's population is not the same
+as theirs). The configuration in use is logged at the start of every GAdapt diversity-mutation experiment. The parameters were optimized for
+the shifted functions with 50 variables and 800 evaluations per variable; for other settings they are untested. On rotated functions the
+columnar-diversity operator of `separable_functions` no longer helps (the rotated functions are not separable).
+
 ### Booleans
 
 Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
@@ -365,6 +407,7 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 |----------|---------|-------------|
 | `--pygad_parent_selection` | `"roulette_wheel"` | Parent selection of the PyGAD strategies: `roulette_wheel` (the custom selection, as in GAdapt), or a PyGAD type: `sss`, `rws`, `sus`, `rank`, `random`, `tournament` |
 | `--scipy_de_strategy` | `"best1exp"` | Strategy of SciPy Differential Evolution, any strategy of `scipy.optimize.differential_evolution` |
+| `--gadapt_config` | `"all_functions"` | Configuration of GAdapt with diversity mutation: `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [GAdapt configurations](#gadapt-configurations)) |
 | `--budget_mode` | `"generations"` | Termination of every strategy: `generations` (stagnation rule `saturation_criteria` + generation cap `number_of_generations`), `evaluations_per_variable` (budget B = `evaluations_per_variable` x number of variables) or `fixed_evaluations` (B = `max_evaluations`). See *Evaluation-budget modes* below |
 | `--plot_stat` | `"mean"` | Statistic to plot |
 | `--plot_band` | `"ci"` | Plot band type |

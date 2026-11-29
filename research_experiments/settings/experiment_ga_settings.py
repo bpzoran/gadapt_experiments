@@ -58,6 +58,7 @@ class ExperimentGASettings:
         seed: int | None = None,
         function_transform: str = "none",
         workers: int = 1,
+        gadapt_config: str = "all_functions",
         log_to_file: bool = True,
         plot_stat = "mean",
         plot_band = "ci",
@@ -110,6 +111,7 @@ class ExperimentGASettings:
         self._seed_ = None
         self._function_transform_ = None
         self._workers_ = None
+        self._gadapt_config_ = None
 
         self._population_size = population_size
         self._percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
@@ -151,6 +153,7 @@ class ExperimentGASettings:
         self.seed = seed
         self.function_transform = function_transform
         self.workers = workers
+        self.gadapt_config = gadapt_config
         self.backup_settings()
 
         self._initialized = True
@@ -196,6 +199,7 @@ class ExperimentGASettings:
         self._seed_ = self.seed
         self._function_transform_ = self.function_transform
         self._workers_ = self.workers
+        self._gadapt_config_ = self.gadapt_config
 
     def restore_settings(self):
         self.population_size = self._population_size_
@@ -238,6 +242,7 @@ class ExperimentGASettings:
         self.seed = self._seed_
         self.function_transform = self._function_transform_
         self.workers = self._workers_
+        self.gadapt_config = self._gadapt_config_
 
     @property
     def population_size(self) -> int:
@@ -621,6 +626,17 @@ class ExperimentGASettings:
         self._seed = value
 
     @property
+    def gadapt_config(self) -> str:
+        """The configuration of GAdapt with diversity mutation: the name of a module of settings/gadapt_configs, or a path of a .py file."""
+        return self._gadapt_config
+
+    @gadapt_config.setter
+    def gadapt_config(self, value: str):
+        if not value or not str(value).strip():
+            raise ValueError("gadapt_config must be the name of a GAdapt configuration or the path of a .py file")
+        self._gadapt_config = str(value).strip()
+
+    @property
     def function_transform(self) -> str:
         """"none", "shifted", "rotated" or "shifted_rotated": the transformation applied to the scalable benchmark functions."""
         return self._function_transform
@@ -693,6 +709,7 @@ class ExperimentGASettings:
             f"max_evaluations={self.max_evaluations}, "
             f"seed={self.seed}, "
             f"function_transform={self.function_transform}, "
+            f"gadapt_config={self.gadapt_config}, "
             f"workers={self.workers}"
             f")"
         )
