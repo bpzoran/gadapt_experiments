@@ -9,9 +9,9 @@ command line always override them. Without `USE_CASES` in the configuration (and
 
 Available configurations (the names of the modules of this package):
 
-    all_functions         optimized for all the scalable benchmark functions together (use cases 4 5 6 7 8 11, plus 13 14, added later)
-    separable_functions   optimized for the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11)
-    rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11, plus 13 14, added later)
+    all_functions         optimized for all the scalable benchmark functions together (use cases 4 5 6 7 8 11, plus 13-16, added later)
+    separable_functions   optimized for the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11, plus 15 16, added later)
+    rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11, plus 13-16, added later)
 
 Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error, so that a configuration always says
 exactly what GAdapt does); the options of FIXED_OPTIONS are optional and default to the values below. The configuration replaces the

@@ -51,9 +51,9 @@ $GADAPT_RANDOM_MUTATION_ENABLED = "false"
 # (optimized for the shifted and rotated functions, --function_transform shifted_rotated), or the path of
 # your own .py file that defines GADAPT_PARAMETERS (and, optionally, USE_CASES).
 $GADAPT_CONFIG = "all_functions"
-# Use cases (functions) to run. Empty = the functions of the GAdapt configuration (all_functions and rotated_functions: 4 5 6 7 8 11 13 14,
-# separable_functions: 4 6 11; all of them if the configuration names none). Set here, or with --usecase, they override the configuration.
-# 4 Sphere, 5 Rosenbrock, 6 Rastrigin, 7 Ackley, 8 Griewank, 11 Styblinski-Tang, 13 Schwefel 1.2, 14 Expanded Schaffer F6, 9 Beale, 10 Himmelblau, 12 Booth, 1-3 trigonometric.
+# Use cases (functions) to run. Empty = the functions of the GAdapt configuration (all_functions and rotated_functions: 4 5 6 7 8 11 13 14 15 16,
+# separable_functions: 4 6 11 15 16; all of them if the configuration names none). Set here, or with --usecase, they override the configuration.
+# 4 Sphere, 5 Rosenbrock, 6 Rastrigin, 7 Ackley, 8 Griewank, 11 Styblinski-Tang, 13 Schwefel 1.2, 14 Expanded Schaffer F6, 15 High-Conditioned Elliptic, 16 Levy, 9 Beale, 10 Himmelblau, 12 Booth, 1-3 trigonometric.
 # E.g. $USE_CASES = @(4, 6, 11)
 $USE_CASES = @()
 
@@ -186,5 +186,6 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    5. Rosenbrock                  11. Styblinski Tang
    6. Rastrigin                   12. Booth
   13. Schwefel 1.2               14. Expanded Schaffer F6
+   15. High Cond. Elliptic         16. Levy
 ==============================================================================
 #>

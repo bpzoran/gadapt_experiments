@@ -22,8 +22,8 @@ variable at a time, which helps only when the function is (nearly) separable (se
 Styblinski-Tang the gaps stay around 100 whatever the configuration, so another optimizer may suit those functions better. Sphere is
 rotation-invariant: rotating it does not change it.
 
-Schwefel 1.2 and Expanded Schaffer F6 (use cases 13 and 14) were added to the experiment after this optimization and are not part of
-it: the parameters were not tuned for them.
+Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 13-16) were added to the experiment after this
+optimization and are not part of it: the parameters were not tuned for them.
 
 Not validated for other numbers of variables, other budgets, or --function_transform rotated (rotation without a shift). The
 population size differs from the common one (--population_size, 64), so GAdapt does not share its population size with the other
@@ -31,10 +31,10 @@ strategies.
 """
 
 # The functions this configuration is meant for (use cases: Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, and the later
-# Schwefel 1.2 and Expanded Schaffer F6). They run
+# Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy). They run
 # when neither the run file (USE_CASES) nor the command line (--usecase) says which functions to run; those override this list. Only these
 # functions are rotated; the others (Beale, Himmelblau, Booth, the trigonometric ones) are not transformed.
-USE_CASES = [4, 5, 6, 7, 8, 11, 13, 14]
+USE_CASES = [4, 5, 6, 7, 8, 11, 13, 14, 15, 16]
 
 GADAPT_PARAMETERS = dict(
     population_size=16,

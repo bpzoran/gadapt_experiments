@@ -1,6 +1,8 @@
 """
 GAdapt (diversity mutation) optimized for the SEPARABLE benchmark functions together: Sphere, Rastrigin and Styblinski-Tang (sums of
-functions of one variable each; Rosenbrock, Ackley and Griewank couple their variables and are not separable).
+functions of one variable each; Rosenbrock, Ackley and Griewank couple their variables and are not separable). The separable
+High-Conditioned Elliptic and Levy (use cases 15 and 16) were added to the experiment afterwards and are not part of this optimization:
+the parameters were not tuned for them.
 
 Found by gadapt_hyperparameter_optimization (study separable-50d-shifted-columnar: one score for the three functions, 250 trials,
 gadapt 0.5.6, a search space with more ways to use variable_columnar_diversity), for shifted functions with 50 variables and a budget of
@@ -16,9 +18,10 @@ Not validated for other numbers of variables or other budgets. The population si
 so GAdapt does not share its population size with the other strategies.
 """
 
-# The functions this configuration is meant for (use cases: Sphere, Rastrigin, Styblinski-Tang). They run when neither the run file
+# The functions this configuration is meant for (use cases: Sphere, Rastrigin, Styblinski-Tang, and the later
+# High-Conditioned Elliptic and Levy). They run when neither the run file
 # (USE_CASES) nor the command line (--usecase) says which functions to run; those override this list.
-USE_CASES = [4, 6, 11]
+USE_CASES = [4, 6, 11, 15, 16]
 
 GADAPT_PARAMETERS = dict(
     population_size=18,

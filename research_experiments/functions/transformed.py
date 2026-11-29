@@ -39,6 +39,8 @@ TRANSFORMABLE_FUNCTIONS: dict[str, float] = {
     "styblinski_tang_func": -2.903534,
     "schwefel_1_2_func": 0.0,
     "expanded_schaffer_f6_func": 0.0,
+    "high_conditioned_elliptic_func": 0.0,
+    "levy_func": 1.0,
 }
 
 # the bounds of the use cases of these functions; used only to generate the published instances
@@ -51,6 +53,8 @@ DEFAULT_BOUNDS: dict[str, tuple[float, float]] = {
     "styblinski_tang_func": (-5.0, 5.0),
     "schwefel_1_2_func": (-100.0, 100.0),
     "expanded_schaffer_f6_func": (-100.0, 100.0),
+    "high_conditioned_elliptic_func": (-100.0, 100.0),
+    "levy_func": (-10.0, 10.0),
 }
 
 PUBLISHED_NUMBERS_OF_VARIABLES = (2, 7, 20, 30, 50)

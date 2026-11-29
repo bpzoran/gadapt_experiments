@@ -1,6 +1,6 @@
 """
 GAdapt (diversity mutation) optimized for ALL the scalable benchmark functions together: Sphere, Rosenbrock, Rastrigin, Ackley,
-Griewank and Styblinski-Tang. The non-separable Schwefel 1.2 and Expanded Schaffer F6 (use cases 13 and 14) were added to the
+Griewank and Styblinski-Tang. Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 13-16) were added to the
 experiment afterwards and are not part of this optimization: the parameters were not tuned for them.
 
 Found by gadapt_hyperparameter_optimization (study all-functions-50d: one score for all six functions, 250 trials, gadapt 0.5.6),
@@ -14,9 +14,9 @@ Not validated for other numbers of variables, other budgets, or rotated function
 """
 
 # The functions this configuration is meant for (use cases: Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, and the later
-# Schwefel 1.2 and Expanded Schaffer F6). They run when neither the run file
+# Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy). They run when neither the run file
 # (USE_CASES) nor the command line (--usecase) says which functions to run; those override this list.
-USE_CASES = [4, 5, 6, 7, 8, 11, 13, 14]
+USE_CASES = [4, 5, 6, 7, 8, 11, 13, 14, 15, 16]
 
 GADAPT_PARAMETERS = dict(
     population_size=30,

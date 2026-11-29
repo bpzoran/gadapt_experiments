@@ -82,11 +82,13 @@ The functions are standard test functions from the optimization literature. They
 | 11 | Styblinski-Tang | Strongly multimodal, with many local minima and negative optima. Tests maintaining exploration in higher dimensions |
 | 13 | Schwefel 1.2 | Unimodal and strongly non-separable: every variable interacts with all the variables before it, and the problem is ill-conditioned. Tests following correlated variables, without multimodality |
 | 14 | Expanded Schaffer F6 | Multimodal and non-separable: neighbouring variables are coupled in a rugged landscape of ring-shaped local minima. Tests global search when the problem cannot be split into one-variable problems |
+| 15 | High-Conditioned Elliptic | Unimodal and separable, but ill-conditioned (the scale of the axes grows from 1 to 10^6). The separable counterpart of Schwefel 1.2: it separates badly scaled axes from interacting variables |
+| 16 | Levy | Multimodal and separable, with irregular local minima; its optimum (all variables 1) is not at the centre of the search box |
 | 9 | Beale | Continuous, unimodal, with steep peripheral peaks and a broad flat basin around the global minimum (two variables) |
 | 10 | Himmelblau | Multimodal with four global minima. Tests whether an algorithm consistently converges to any of them (two variables) |
 | 12 | Booth | A simple convex function with a single global minimum. A baseline to verify correct convergence in low dimensions (two variables) |
 
-These eleven functions are the use cases 4–14. The six scalable ones (Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang) and the two non-separable ones added later (Schwefel 1.2 and Expanded Schaffer F6) can have any number of variables, set with `--variable_numbers`, which tests how the strategies scale with the dimensionality. Use cases 1–3 are three additional trigonometric functions, which are not part of the experiment and are disabled by default (`ENABLED = False` in their modules).
+These thirteen functions are the use cases 4–16. The six scalable ones (Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang) and the four added later (the non-separable Schwefel 1.2 and Expanded Schaffer F6, and the separable High-Conditioned Elliptic and Levy) can have any number of variables, set with `--variable_numbers`, which tests how the strategies scale with the dimensionality. Use cases 1–3 are three additional trigonometric functions, which are not part of the experiment and are disabled by default (`ENABLED = False` in their modules).
 
 Standardized suites such as CEC and BBOB are not used. Their protocols do not match the question asked here: reliability, i.e. whether an optimizer occasionally fails badly, and not only how well it performs on a typical run. Such failures can be rare, so each configuration should be run many times, and the budget is governed by a stagnation-based stopping rule and not by a fixed number of function evaluations. The classical functions are used because their landscapes are well understood, which makes it possible to trace the behavior of a strategy to specific landscape features. They are unrotated, and several of them have the optimum at the origin.
 
@@ -143,6 +145,8 @@ GeneticAlgorithmExperiments/
 │   ├── use_case_12_booth_function.py
 │   ├── use_case_13_schwefel_1_2_function.py
 │   ├── use_case_14_expanded_schaffer_f6_function.py
+│   ├── use_case_15_high_conditioned_elliptic_function.py
+│   ├── use_case_16_levy_function.py
 │   ├── functions/                   # Benchmark objective functions
 │   ├── plugins/                     # PyGAD plugins (blend crossover, roulette wheel selection)
 │   ├── runners/                     # Experiment runners & CLI argument parsing
@@ -340,7 +344,7 @@ python research_experiment.py --budget_mode evaluations_per_variable --evaluatio
 ### Shifted and rotated functions
 
 `--function_transform none|shifted|rotated|shifted_rotated` (default `none`, i.e. the original functions) optimises
-`f_T(x) = f(R (x - o) + x_base*)` for Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, Styblinski-Tang, Schwefel 1.2 and Expanded Schaffer F6, where `o` is the shifted
+`f_T(x) = f(R (x - o) + x_base*)` for Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, Styblinski-Tang, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy, where `o` is the shifted
 optimum (random, in the central 60% of the bounds), `R` a random rotation (determinant +1) and `x_base*` the optimum of the original
 function, so the optimum value `f*` is unchanged. `shifted` uses `R = I`; `rotated` uses `o = x_base*` (the optimum stays where it
 was). Beale, Booth, Himmelblau and the trigonometric use cases are not transformed (this is logged and they run as they are).
@@ -360,14 +364,14 @@ configuration can be combined with any functions.
 
 | Configuration | Optimized for (its `USE_CASES`) | Validated for |
 |---------------|---------------|---------------|
-| `all_functions` (default) | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank and Styblinski-Tang together (use cases 4 5 6 7 8 11 13 14, where 13 and 14, Schwefel 1.2 and Expanded Schaffer F6, were added after the parameters were optimized) | shifted functions, 50 variables, 800 evaluations per variable |
-| `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11) | shifted functions, 50 variables, 800 evaluations per variable |
-| `rotated_functions` | the shifted and rotated functions, the six scalable ones (use cases 4 5 6 7 8 11 13 14, where 13 and 14 were added after the parameters were optimized) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable. Weak evidence: better on three functions, worse on two (see the file) |
+| `all_functions` (default) | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank and Styblinski-Tang together (use cases 4 5 6 7 8 11 13 14 15 16, where 13–16, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy, were added after the parameters were optimized) | shifted functions, 50 variables, 800 evaluations per variable |
+| `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11 15 16, where 15 and 16, High-Conditioned Elliptic and Levy, were added after the parameters were optimized) | shifted functions, 50 variables, 800 evaluations per variable |
+| `rotated_functions` | the shifted and rotated functions, the six scalable ones (use cases 4 5 6 7 8 11 13 14 15 16, where 13–16 were added after the parameters were optimized) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable. Weak evidence: better on three functions, worse on two (see the file) |
 
 Which functions run, in order of priority: `--usecase` on the command line, `USE_CASES` in the run file (both override), the
 `USE_CASES` of the configuration, all the use cases (when none of them names any). The configuration's functions apply only when GAdapt
 with diversity mutation is enabled. The chosen use cases are logged at the start. Note that with the default configuration only the
-scalable and non-separable functions (4 5 6 7 8 11 13 14) run; to include Beale, Himmelblau and Booth as well, name the use cases in the run
+scalable, non-separable and added functions (4 5 6 7 8 11 13 14 15 16) run; to include Beale, Himmelblau and Booth as well, name the use cases in the run
 file or on the command line.
 
 ```bash
@@ -431,7 +435,7 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 
 ### Available Use Cases
 
-Use cases 4–14 are the eleven benchmark functions of the experiment, see [Benchmark Functions](#benchmark-functions). Use cases 1–3 are disabled by default (`ENABLED = False` in their modules), so they are skipped even if selected with `--usecase`.
+Use cases 4–16 are the thirteen benchmark functions of the experiment, see [Benchmark Functions](#benchmark-functions). Use cases 1–3 are disabled by default (`ENABLED = False` in their modules), so they are skipped even if selected with `--usecase`.
 
 | # | Function | # | Function |
 |---|----------|---|----------|
@@ -442,6 +446,7 @@ Use cases 4–14 are the eleven benchmark functions of the experiment, see [Benc
 | 5 | Rosenbrock | 11 | Styblinski-Tang |
 | 6 | Rastrigin | 12 | Booth |
 | 13 | Schwefel 1.2 | 14 | Expanded Schaffer F6 |
+| 15 | High-Conditioned Elliptic | 16 | Levy |
 
 ## Examples
 
