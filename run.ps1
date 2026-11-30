@@ -62,6 +62,11 @@ $PYGAD_PARENT_SELECTION = "roulette_wheel"       # roulette_wheel (as in GAdapt)
 $PYGAD_RANDOM_MUTATION_PROBABILITY = "0.1"
 $PYGAD_ADAPTIVE_MUTATION_PROBABILITIES = @("0.6", "0.1")   # for low-quality and for high-quality solutions
 $SCIPY_DE_STRATEGY = "best1exp"
+# Configuration of SciPy DE (research_experiments\settings\scipy_de_configs): none = the common $POP_SIZE, $SCIPY_DE_STRATEGY and the fixed
+# mutation (0.5, 1) and recombination 0.7, or all_functions / separable_functions / rotated_functions (optimized for the shifted functions, for
+# Sphere, Rastrigin and Styblinski-Tang, and for the shifted and rotated functions), or the path of your own .py file that defines
+# SCIPY_DE_PARAMETERS. It replaces the population size, strategy, mutation and recombination for SciPy DE only. It does not choose the functions.
+$SCIPY_DE_CONFIG = "none"
 $CMAES_SIGMA_FRACTION = "0.3"   # CMA-ES: initial standard deviation, as a fraction of the range of the variables
 # Configuration of CMA-ES (research_experiments\settings\cmaes_configs): none = the common $POP_SIZE and $CMAES_SIGMA_FRACTION above, or
 # separable_functions (population 143, sigma 0.1369: optimized for Sphere, Rastrigin and Styblinski-Tang), or the path of your own .py file
@@ -121,6 +126,7 @@ try {
         --pygad_random_mutation_probability $PYGAD_RANDOM_MUTATION_PROBABILITY `
         --pygad_adaptive_mutation_probabilities $PYGAD_ADAPTIVE_MUTATION_PROBABILITIES `
         --scipy_de_strategy $SCIPY_DE_STRATEGY `
+        --scipy_de_config $SCIPY_DE_CONFIG `
         --cmaes_sigma_fraction $CMAES_SIGMA_FRACTION `
         --cmaes_config $CMAES_CONFIG `
         --gadapt_config $GADAPT_CONFIG `
@@ -176,6 +182,7 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --plot_band (default: "ci")
    --pygad_parent_selection (default: "roulette_wheel"; or a PyGAD type: sss, rws, sus, rank, random, tournament)
    --scipy_de_strategy (default: "best1exp")
+   --scipy_de_config (default: "none" = the common settings; or all_functions, separable_functions, rotated_functions, or the path of a .py file that defines SCIPY_DE_PARAMETERS)
    --csv_path (default: None)
    --base_output_dir (default: None, the current directory)
 

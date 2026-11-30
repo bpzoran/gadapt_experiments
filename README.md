@@ -162,8 +162,12 @@ GeneticAlgorithmExperiments/
 │   │   │   ├── all_functions.py
 │   │   │   ├── separable_functions.py
 │   │   │   └── rotated_functions.py
-│   │   └── cmaes_configs/           # --cmaes_config: population size and sigma of CMA-ES
-│   │       └── separable_functions.py
+│   │   ├── cmaes_configs/           # --cmaes_config: population size and sigma of CMA-ES
+│   │   │   └── separable_functions.py
+│   │   └── scipy_de_configs/        # --scipy_de_config: population, strategy, mutation and recombination of SciPy DE
+│   │       ├── all_functions.py
+│   │       ├── separable_functions.py
+│   │       └── rotated_functions.py
 │   └── utils/                       # Logging, CSV, plotting utilities
 │       ├── exp_logging.py
 │       ├── csv_writter.py
@@ -411,6 +415,32 @@ The same search for all six scalable functions, shifted or shifted and rotated, 
 no configuration for them. Your own configuration is a `.py` file that defines `CMAES_PARAMETERS = dict(population_size=..., sigma_fraction=...)`
 (`--cmaes_config my_config.py`); a missing or unknown parameter is an error. The configuration in use is logged when CMA-ES starts.
 
+### SciPy DE configurations
+
+By default SciPy DE uses the common `--population_size` (64, so a population of 64 // variables times the variables), `--scipy_de_strategy`
+(`best1exp`), the mutation factor dithered between 0.5 and 1, and recombination 0.7. `--scipy_de_config` (run files: `SCIPY_DE_CONFIG`) replaces
+all of them for SciPy DE only with the values of a configuration: `popsize` (the population is `popsize` x the number of variables), `strategy`,
+`mutation_low`, `mutation_high` and `recombination`. Like a CMA-ES configuration, it does not name the functions to run; `USE_CASES` / `--usecase` do.
+
+| Configuration | `popsize` | `strategy` | mutation | `recombination` | Optimized for | Fresh-seed mean log10 gap: default -> tuned |
+|---------------|------|------|------|------|---------------|------|
+| `none` (default) | `--population_size` // variables | `--scipy_de_strategy` | (0.5, 1) | 0.7 | - | - |
+| `all_functions` | 1 | `randtobest1bin` | (0.1212, 1.004) | 0.1713 | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, shifted (use cases 4 5 6 7 8 11) | -1.84 -> -4.88 (Rastrigin gets worse) |
+| `separable_functions` | 1 | `randtobest1bin` | (0.1015, 0.5807) | 0.05617 | Sphere, Rastrigin, Styblinski-Tang, shifted (use cases 4 6 11) | -1.50 -> -4.96 |
+| `rotated_functions` | 1 | `currenttobest1bin` | (0.5418, 0.6829) | 0.4557 | the six scalable functions, shifted and rotated (use cases 4 5 6 7 8 11) | +0.29 -> -3.46 |
+
+All were found for 50 variables and 800 evaluations per variable (use cases 13-16 were added later), and validated on fresh seeds with 20 runs
+per function. With three to six functions the Wilcoxon test is weak (p between 0.03 and 0.25), but nearly every function improved. The search
+stopped at `popsize` 1, the lowest value it was allowed. Use `separable_functions` only for separable functions, and `rotated_functions` for
+rotated ones: they differ mainly in the recombination probability (0.056 against 0.46). Your own configuration is a `.py` file that defines
+`SCIPY_DE_PARAMETERS = dict(popsize=..., strategy=..., mutation_low=..., mutation_high=..., recombination=...)`
+(`--scipy_de_config my_config.py`); a missing or unknown parameter is an error. The configuration in use is logged when SciPy DE starts.
+
+```bash
+./run --scipy_de_config rotated_functions --function_transform shifted_rotated \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
+```
+
 ```bash
 ./run --cmaes_config separable_functions --usecase 4 6 11 --function_transform shifted \
       --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
@@ -440,6 +470,7 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 | `--scipy_de_strategy` | `"best1exp"` | Strategy of SciPy Differential Evolution, any strategy of `scipy.optimize.differential_evolution` |
 | `--gadapt_config` | `"all_functions"` | Configuration of GAdapt with diversity mutation: `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [GAdapt configurations](#gadapt-configurations)) |
 | `--cmaes_config` | `"none"` | Configuration of CMA-ES: `none` (the common `--population_size` and `--cmaes_sigma_fraction`), `separable_functions` or the path of a `.py` file (see [CMA-ES configurations](#cma-es-configurations)) |
+| `--scipy_de_config` | `"none"` | Configuration of SciPy DE: `none` (the common `--population_size` and `--scipy_de_strategy`, mutation (0.5, 1), recombination 0.7), `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [SciPy DE configurations](#scipy-de-configurations)) |
 | `--budget_mode` | `"generations"` | Termination of every strategy: `generations` (stagnation rule `saturation_criteria` + generation cap `number_of_generations`), `evaluations_per_variable` (budget B = `evaluations_per_variable` x number of variables) or `fixed_evaluations` (B = `max_evaluations`). See *Evaluation-budget modes* below |
 | `--plot_stat` | `"mean"` | Statistic to plot |
 | `--plot_band` | `"ci"` | Plot band type |

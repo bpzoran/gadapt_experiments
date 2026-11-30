@@ -9,6 +9,7 @@ from scipy.optimize import differential_evolution
 
 from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
+from research_experiments.settings.scipy_de_configs import load_scipy_de_config
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations
 from research_experiments.utils.experiment_utils import number_of_generations_for_performance_check
 from research_experiments.utils.parallel import effective_workers, run_in_parallel
@@ -107,7 +108,18 @@ def execute_scipy_de_experiment(
     iterations_completed = []
     min_cost_per_generations_per_run = []
     final_min_cost = math.nan
-    popsize_multiplier = max(1, app_settings.population_size // len(bounds))
+    # the population, strategy, mutation and recombination: the SciPy DE configuration, if there is one, otherwise the common settings
+    de_config = load_scipy_de_config(app_settings.scipy_de_config)
+    if de_config is None:
+        popsize_multiplier = max(1, app_settings.population_size // len(bounds))
+        de_strategy, de_mutation, de_recombination = app_settings.scipy_de_strategy, (0.5, 1), 0.7
+    else:
+        popsize_multiplier = de_config["popsize"]
+        de_strategy = de_config["strategy"]
+        de_mutation = (de_config["mutation_low"], de_config["mutation_high"])
+        de_recombination = de_config["recombination"]
+        log_message_info(f"SciPy DE configuration '{app_settings.scipy_de_config}': popsize = {popsize_multiplier} x {len(bounds)} variables, "
+                         f"strategy = {de_strategy}, mutation = {de_mutation}, recombination = {de_recombination}")
     actual_pop_size = popsize_multiplier * len(bounds)
     if budget is not None:
         # SciPy's population is popsize x number of variables, with at least 5 members
@@ -140,10 +152,10 @@ def execute_scipy_de_experiment(
         result = differential_evolution(
             tracker,
             bounds,
-            strategy=app_settings.scipy_de_strategy,
+            strategy=de_strategy,
             popsize=popsize_multiplier,
-            mutation=(0.5, 1),
-            recombination=0.7,
+            mutation=de_mutation,
+            recombination=de_recombination,
             polish=False,
             disp=False,
             callback=stopper,
