@@ -7,6 +7,7 @@ from typing import Callable, Optional, Tuple
 import numpy as np
 from cmaes import CMA
 
+from research_experiments.settings.cmaes_configs import load_cmaes_config
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations
@@ -98,8 +99,8 @@ def execute_cmaes_experiment(
     """
     Execute a CMA-ES optimization experiment on continuous variables.
 
-    It uses CMA-ES (cmaes.CMA) with the lower and upper bounds of the variables. The population size is the one
-    of the other strategies. Without a budget, a run stops
+    It uses CMA-ES (cmaes.CMA) with the lower and upper bounds of the variables. The population size and sigma are
+    those of the CMA-ES configuration (--cmaes_config), or else the common settings. Without a budget, a run stops
     when the best cost has not improved for `saturation_criteria` generations, or after `number_of_generations`
     generations, which is the same stopping rule as for the other strategies. With a budget, a run makes exactly
     `budget` evaluations, restarting (IPOP) whenever CMA-ES converges; see _run_cmaes_with_budget.
@@ -129,7 +130,15 @@ def execute_cmaes_experiment(
     highs = np.array([b[1] for b in bounds], dtype=float)
     cma_bounds = np.stack([lows, highs], axis=1)
     center = (lows + highs) / 2.0
-    sigma = app_settings.cmaes_sigma_fraction * float(np.mean(highs - lows))
+    # the population size and the sigma: the CMA-ES configuration, if there is one, otherwise the common settings
+    cmaes_parameters = load_cmaes_config(app_settings.cmaes_config)
+    if cmaes_parameters is None:
+        population_size, sigma_fraction = app_settings.population_size, app_settings.cmaes_sigma_fraction
+    else:
+        population_size, sigma_fraction = cmaes_parameters["population_size"], cmaes_parameters["sigma_fraction"]
+        log_message_info(f"CMA-ES configuration '{app_settings.cmaes_config}': population_size = {population_size}, "
+                         f"sigma_fraction = {sigma_fraction}")
+    sigma = sigma_fraction * float(np.mean(highs - lows))
     seeded = app_settings.seed is not None
 
     best_fitness_list = []
@@ -144,7 +153,7 @@ def execute_cmaes_experiment(
         start_time = time.perf_counter()
         if budget is not None:
             best, best_per_generation, eval_trace, evaluations, restarts = _run_cmaes_with_budget(
-                cost_function, lows, highs, cma_bounds, sigma, app_settings.population_size, budget, rng, seeded)
+                cost_function, lows, highs, cma_bounds, sigma, population_size, budget, rng, seeded)
             elapsed = time.perf_counter() - start_time
             if evaluations != budget:
                 raise RuntimeError(f"CMA-ES - {optimization_name}, i = {i}: {evaluations} evaluations, the budget is {budget}")
@@ -153,7 +162,7 @@ def execute_cmaes_experiment(
 
         mean = center.copy() if app_settings.cmaes_center_start else _random_mean(rng, lows, highs)
         optimizer = CMA(mean=mean, sigma=sigma, bounds=cma_bounds,
-                        population_size=app_settings.population_size, seed=_cma_seed(rng, seeded))
+                        population_size=population_size, seed=_cma_seed(rng, seeded))
         best = math.inf
         generations_without_improvement = 0
         best_per_generation = []  # the best cost found so far, after each generation

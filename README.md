@@ -158,10 +158,12 @@ GeneticAlgorithmExperiments/
 │   │   └── cmaes_experiment.py
 │   ├── settings/                    # Singleton experiment settings
 │   │   ├── experiment_ga_settings.py
-│   │   └── gadapt_configs/          # --gadapt_config: parameters of GAdapt with diversity mutation
-│   │       ├── all_functions.py
-│   │       ├── separable_functions.py
-│   │       └── rotated_functions.py
+│   │   ├── gadapt_configs/          # --gadapt_config: parameters of GAdapt with diversity mutation
+│   │   │   ├── all_functions.py
+│   │   │   ├── separable_functions.py
+│   │   │   └── rotated_functions.py
+│   │   └── cmaes_configs/           # --cmaes_config: population size and sigma of CMA-ES
+│   │       └── separable_functions.py
 │   └── utils/                       # Logging, CSV, plotting utilities
 │       ├── exp_logging.py
 │       ├── csv_writter.py
@@ -394,6 +396,26 @@ as theirs). The configuration in use is logged at the start of every GAdapt dive
 the shifted functions with 50 variables and 800 evaluations per variable; for other settings they are untested. On rotated functions the
 columnar-diversity operator of `separable_functions` no longer helps (the rotated functions are not separable).
 
+### CMA-ES configurations
+
+By default CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3). `--cmaes_config` (run files: `CMAES_CONFIG`)
+replaces these two settings for CMA-ES only with the values of a configuration. Unlike a GAdapt configuration it does not name the functions
+to run; `USE_CASES` / `--usecase` do.
+
+| Configuration | `population_size` | `sigma_fraction` | Optimized for | Validated for |
+|---------------|------|------|---------------|---------------|
+| `none` (default) | `--population_size` | `--cmaes_sigma_fraction` | - | - |
+| `separable_functions` | 143 | 0.1369 | Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11; 15 and 16 were added later) | shifted functions, 50 variables, 800 evaluations per variable. Weak evidence: the mean log10 gap fell from -1.69 to -2.69 on fresh seeds, but the gain comes from Styblinski-Tang only |
+
+The same search for all six scalable functions, shifted or shifted and rotated, found nothing better than the common settings, so there is
+no configuration for them. Your own configuration is a `.py` file that defines `CMAES_PARAMETERS = dict(population_size=..., sigma_fraction=...)`
+(`--cmaes_config my_config.py`); a missing or unknown parameter is an error. The configuration in use is logged when CMA-ES starts.
+
+```bash
+./run --cmaes_config separable_functions --usecase 4 6 11 --function_transform shifted \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
+```
+
 ### Booleans
 
 Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
@@ -417,6 +439,7 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 | `--pygad_parent_selection` | `"roulette_wheel"` | Parent selection of the PyGAD strategies: `roulette_wheel` (the custom selection, as in GAdapt), or a PyGAD type: `sss`, `rws`, `sus`, `rank`, `random`, `tournament` |
 | `--scipy_de_strategy` | `"best1exp"` | Strategy of SciPy Differential Evolution, any strategy of `scipy.optimize.differential_evolution` |
 | `--gadapt_config` | `"all_functions"` | Configuration of GAdapt with diversity mutation: `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [GAdapt configurations](#gadapt-configurations)) |
+| `--cmaes_config` | `"none"` | Configuration of CMA-ES: `none` (the common `--population_size` and `--cmaes_sigma_fraction`), `separable_functions` or the path of a `.py` file (see [CMA-ES configurations](#cma-es-configurations)) |
 | `--budget_mode` | `"generations"` | Termination of every strategy: `generations` (stagnation rule `saturation_criteria` + generation cap `number_of_generations`), `evaluations_per_variable` (budget B = `evaluations_per_variable` x number of variables) or `fixed_evaluations` (B = `max_evaluations`). See *Evaluation-budget modes* below |
 | `--plot_stat` | `"mean"` | Statistic to plot |
 | `--plot_band` | `"ci"` | Plot band type |

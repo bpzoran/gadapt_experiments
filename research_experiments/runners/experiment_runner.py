@@ -79,6 +79,10 @@ def run_experiment(experiment: Callable) -> None:
                         help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"
                              "gadapt_configs (all_functions, the default, or separable_functions), or the path of a .py file that defines "
                              "GADAPT_PARAMETERS. It replaces the common population size, elitism and mutation percentages for that strategy")
+    parser.add_argument("--cmaes_config", type=str,
+                        help="Configuration of CMA-ES: the name of a module of research_experiments/settings/cmaes_configs "
+                             "(separable_functions), the path of a .py file that defines CMAES_PARAMETERS, or none (the default: "
+                             "the common --population_size and --cmaes_sigma_fraction). It replaces these two settings for CMA-ES only")
     parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
                         help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
                              "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "
@@ -111,6 +115,7 @@ def run_experiment(experiment: Callable) -> None:
     if args.workers is not None: app_settings.workers = args.workers
     if args.budget_mode is not None: app_settings.budget_mode = args.budget_mode
     if args.gadapt_config is not None: app_settings.gadapt_config = args.gadapt_config
+    if args.cmaes_config is not None: app_settings.cmaes_config = args.cmaes_config
     if args.function_transform is not None: app_settings.function_transform = args.function_transform
     if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start
     

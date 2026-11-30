@@ -59,6 +59,7 @@ class ExperimentGASettings:
         function_transform: str = "none",
         workers: int = 1,
         gadapt_config: str = "all_functions",
+        cmaes_config: str = "none",
         log_to_file: bool = True,
         plot_stat = "mean",
         plot_band = "ci",
@@ -112,6 +113,7 @@ class ExperimentGASettings:
         self._function_transform_ = None
         self._workers_ = None
         self._gadapt_config_ = None
+        self._cmaes_config_ = None
 
         self._population_size = population_size
         self._percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
@@ -154,6 +156,7 @@ class ExperimentGASettings:
         self.function_transform = function_transform
         self.workers = workers
         self.gadapt_config = gadapt_config
+        self.cmaes_config = cmaes_config
         self.backup_settings()
 
         self._initialized = True
@@ -200,6 +203,7 @@ class ExperimentGASettings:
         self._function_transform_ = self.function_transform
         self._workers_ = self.workers
         self._gadapt_config_ = self.gadapt_config
+        self._cmaes_config_ = self.cmaes_config
 
     def restore_settings(self):
         self.population_size = self._population_size_
@@ -243,6 +247,7 @@ class ExperimentGASettings:
         self.function_transform = self._function_transform_
         self.workers = self._workers_
         self.gadapt_config = self._gadapt_config_
+        self.cmaes_config = self._cmaes_config_
 
     @property
     def population_size(self) -> int:
@@ -637,6 +642,17 @@ class ExperimentGASettings:
         self._gadapt_config = str(value).strip()
 
     @property
+    def cmaes_config(self) -> str:
+        """The configuration of CMA-ES: the name of a module of settings/cmaes_configs, a path of a .py file, or "none" (the common settings)."""
+        return self._cmaes_config
+
+    @cmaes_config.setter
+    def cmaes_config(self, value: str):
+        if value is None or not str(value).strip():
+            value = "none"
+        self._cmaes_config = str(value).strip()
+
+    @property
     def function_transform(self) -> str:
         """"none", "shifted", "rotated" or "shifted_rotated": the transformation applied to the scalable benchmark functions."""
         return self._function_transform
@@ -710,6 +726,7 @@ class ExperimentGASettings:
             f"seed={self.seed}, "
             f"function_transform={self.function_transform}, "
             f"gadapt_config={self.gadapt_config}, "
+            f"cmaes_config={self.cmaes_config}, "
             f"workers={self.workers}"
             f")"
         )

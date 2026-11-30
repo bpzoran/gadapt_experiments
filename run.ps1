@@ -63,6 +63,10 @@ $PYGAD_RANDOM_MUTATION_PROBABILITY = "0.1"
 $PYGAD_ADAPTIVE_MUTATION_PROBABILITIES = @("0.6", "0.1")   # for low-quality and for high-quality solutions
 $SCIPY_DE_STRATEGY = "best1exp"
 $CMAES_SIGMA_FRACTION = "0.3"   # CMA-ES: initial standard deviation, as a fraction of the range of the variables
+# Configuration of CMA-ES (research_experiments\settings\cmaes_configs): none = the common $POP_SIZE and $CMAES_SIGMA_FRACTION above, or
+# separable_functions (population 143, sigma 0.1369: optimized for Sphere, Rastrigin and Styblinski-Tang), or the path of your own .py file
+# that defines CMAES_PARAMETERS. It replaces the population size and sigma for CMA-ES only. It does not choose the functions ($USE_CASES does).
+$CMAES_CONFIG = "none"
 $NORMAL_DISTRIBUTION_MUTATION_MIN_STD_DEV_DECAY_GENERATIONS = ""   # GAdapt: empty = off (constant lower bound of the Gaussian mutation step). A number of generations enables the decay, e.g. 2.5
 
 Write-Host "Starting Experiment with $NUM_RUNS runs..."
@@ -118,6 +122,7 @@ try {
         --pygad_adaptive_mutation_probabilities $PYGAD_ADAPTIVE_MUTATION_PROBABILITIES `
         --scipy_de_strategy $SCIPY_DE_STRATEGY `
         --cmaes_sigma_fraction $CMAES_SIGMA_FRACTION `
+        --cmaes_config $CMAES_CONFIG `
         --gadapt_config $GADAPT_CONFIG `
         @optionalArguments `
         @args
@@ -145,6 +150,7 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --logging_step (default: 50)
    --saturation_criteria (default: 20)
    --gadapt_config (default: "all_functions"; or separable_functions, or the path of a .py file that defines GADAPT_PARAMETERS)
+   --cmaes_config (default: "none" = the common population size and sigma; or separable_functions, or the path of a .py file that defines CMAES_PARAMETERS)
    --workers (default: 1; the runs are executed one after another. Parallel runs need fork, which Windows does not have)
 
  **Floats:**
