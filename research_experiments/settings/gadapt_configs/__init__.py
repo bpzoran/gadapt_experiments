@@ -9,12 +9,15 @@ command line always override them. Without `USE_CASES` in the configuration (and
 
 Available configurations (the names of the modules of this package):
 
-    all_functions         optimized for all the scalable benchmark functions together (use cases 4 5 6 7 8 11, plus 13-16, added later)
-    separable_functions   optimized for the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11, plus 15 16, added later)
-    rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11, plus 13-16, added later)
+    all_functions         optimized for all ten scalable benchmark functions together (use cases 4 5 6 7 8 11 13 14 15 16), shifted
+    separable_functions   optimized for the five separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy
+                          (use cases 4 6 11 15 16), shifted
+    rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
 
-Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error, so that a configuration always says
-exactly what GAdapt does); the options of FIXED_OPTIONS are optional and default to the values below. The configuration replaces the
+Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error); the options of FIXED_OPTIONS and
+OPTIONAL_OPTIONS may be left out. A FIXED_OPTIONS option that is left out takes the value below; an OPTIONAL_OPTIONS option that is left
+out takes the default of GAdapt itself (it is not passed). The configurations of this package set every option explicitly, so that they
+say exactly what GAdapt does. The configuration replaces the
 common population size, elitism and mutation-percentage settings (--population_size, --keep_elitism_percentage, ...) for GAdapt
 with diversity mutation only; the other strategies keep using the common settings.
 """
@@ -26,7 +29,7 @@ import os
 import pkgutil
 from typing import Any
 
-# the ten parameters that were optimized
+# the ten parameters that every configuration sets
 TUNED_PARAMETERS = (
     "population_size",
     "keep_elitism_percentage",
@@ -45,6 +48,21 @@ FIXED_OPTIONS: dict[str, Any] = dict(
     parent_selection="roulette_wheel",
     ensure_unique_individuals=False,
     mutation_focus_generations=None,
+)
+
+# options that were optimized in the later, larger search space (gadapt_hyperparameter_optimization, --search-space full); the names are
+# those of the arguments of gadapt.ga.GA. When a configuration leaves one out, GAdapt uses its own default.
+OPTIONAL_OPTIONS = (
+    "number_of_crossover_parents",     # how many of the elite candidate solutions are parents; -1 = all of them
+    "parent_diversity_mutation_candidate_solution_sampling",
+    "must_mutate_for_same_parents",
+    "variable_columnar_diversity_mutation_decision_variable_sampling",
+    "normal_distribution_mutation_min_std_dev",
+    "normal_distribution_mutation_max_std_dev",
+    "normal_distribution_mutation_min_std_dev_decay_generations",  # replaces the --normal_distribution_... setting, when the configuration sets it
+    "mutation_focus_exploration_probability",
+    "crossover_min_probability",
+    "crossover_max_probability",
 )
 
 DEFAULT_GADAPT_CONFIG = "all_functions"
@@ -77,11 +95,11 @@ def load_gadapt_config(name_or_path: str) -> dict[str, Any]:
     if not isinstance(parameters, dict):
         raise ValueError(f"GAdapt configuration '{name_or_path}' must define GADAPT_PARAMETERS, a dict")
     missing = [p for p in TUNED_PARAMETERS if p not in parameters]
-    unknown = sorted(set(parameters) - set(TUNED_PARAMETERS) - set(FIXED_OPTIONS))
+    unknown = sorted(set(parameters) - set(TUNED_PARAMETERS) - set(FIXED_OPTIONS) - set(OPTIONAL_OPTIONS))
     if missing or unknown:
         raise ValueError(f"GAdapt configuration '{name_or_path}': "
                          + (f"missing parameters {missing}. " if missing else "")
-                         + (f"unknown parameters {unknown} (allowed: {', '.join(TUNED_PARAMETERS + tuple(FIXED_OPTIONS))})." if unknown else ""))
+                         + (f"unknown parameters {unknown} (allowed: {', '.join(TUNED_PARAMETERS + tuple(FIXED_OPTIONS) + OPTIONAL_OPTIONS)})." if unknown else ""))
     return {**FIXED_OPTIONS, **parameters}
 
 

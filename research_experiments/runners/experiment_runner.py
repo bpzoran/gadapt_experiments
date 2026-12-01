@@ -77,7 +77,7 @@ def run_experiment(experiment: Callable) -> None:
                              "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
     parser.add_argument("--gadapt_config", type=str,
                         help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"
-                             "gadapt_configs (all_functions, the default, or separable_functions), or the path of a .py file that defines "
+                             "gadapt_configs (all_functions, the default, separable_functions or rotated_functions), or the path of a .py file that defines "
                              "GADAPT_PARAMETERS. It replaces the common population size, elitism and mutation percentages for that strategy")
     parser.add_argument("--cmaes_config", type=str,
                         help="Configuration of CMA-ES: the name of a module of research_experiments/settings/cmaes_configs "

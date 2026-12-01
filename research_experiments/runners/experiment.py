@@ -264,11 +264,11 @@ class Experiment:
             gadapt_parameters = load_gadapt_config(self.app_settings.gadapt_config)
             log_message_info(f"GAdapt diversity mutation uses the configuration '{self.app_settings.gadapt_config}': "
                              + ", ".join(f"{k}={v!r}" for k, v in gadapt_parameters.items()))
-            ga = self._create_gadapt(
-                budget,
-                **gadapt_parameters,
-                normal_distribution_mutation_min_std_dev_decay_generations=self.app_settings.normal_distribution_mutation_min_std_dev_decay_generations,
-                logging=False)
+            # the decay of the minimum standard deviation: the configuration's value when it sets one, otherwise the common setting
+            gadapt_parameters = {"normal_distribution_mutation_min_std_dev_decay_generations":
+                                     self.app_settings.normal_distribution_mutation_min_std_dev_decay_generations,
+                                 **gadapt_parameters}
+            ga = self._create_gadapt(budget, **gadapt_parameters, logging=False)
 
             # Addition of variables with specified ranges and steps
             self.fill_gadapt_with_args(ga)

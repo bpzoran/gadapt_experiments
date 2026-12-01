@@ -35,7 +35,7 @@ GADAPT_RANDOM_MUTATION_ENABLED=false
 
 # --- GAdapt configuration and functions ---
 # Configuration of GAdapt with diversity mutation (research_experiments/settings/gadapt_configs): all_functions (optimized for the
-# six scalable functions together), separable_functions (optimized for Sphere, Rastrigin and Styblinski-Tang) or rotated_functions
+# ten scalable functions together), separable_functions (optimized for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy) or rotated_functions
 # (optimized for the shifted and rotated functions, --function_transform shifted_rotated), or the path of
 # your own .py file that defines GADAPT_PARAMETERS (and, optionally, USE_CASES).
 GADAPT_CONFIG="all_functions"

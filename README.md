@@ -370,9 +370,9 @@ configuration can be combined with any functions.
 
 | Configuration | Optimized for (its `USE_CASES`) | Validated for |
 |---------------|---------------|---------------|
-| `all_functions` (default) | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank and Styblinski-Tang together (use cases 4 5 6 7 8 11 13 14 15 16, where 13–16, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy, were added after the parameters were optimized) | shifted functions, 50 variables, 800 evaluations per variable |
-| `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11 15 16, where 15 and 16, High-Conditioned Elliptic and Levy, were added after the parameters were optimized) | shifted functions, 50 variables, 800 evaluations per variable |
-| `rotated_functions` | the shifted and rotated functions, the six scalable ones (use cases 4 5 6 7 8 11 13 14 15 16, where 13–16 were added after the parameters were optimized) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable. Weak evidence: better on three functions, worse on two (see the file) |
+| `all_functions` (default) | the ten scalable functions together: Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 4 5 6 7 8 11 13 14 15 16) | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -0.58 (defaults) -> -4.17; better on 9 of 10 functions, worse on Griewank and Schwefel 1.2 |
+| `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16) | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -1.11 (defaults) -> -6.26; better on all 5 functions |
+| `rotated_functions` | the shifted and rotated functions, the ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable: mean log10 gap +1.24 (defaults) -> +0.46. Weak evidence: better on 4 functions, worse on 6 (p = 0.77; see the file) |
 
 Which functions run, in order of priority: `--usecase` on the command line, `USE_CASES` in the run file (both override), the
 `USE_CASES` of the configuration, all the use cases (when none of them names any). The configuration's functions apply only when GAdapt
@@ -387,18 +387,28 @@ file or on the command line.
 ```
 
 A configuration is a Python module in `research_experiments/settings/gadapt_configs/` that defines `GADAPT_PARAMETERS`, a dict with the
-ten optimized parameters (`population_size`, `keep_elitism_percentage`, `percentage_of_mutation_candidate_solutions`,
+ten required parameters (`population_size`, `keep_elitism_percentage`, `percentage_of_mutation_candidate_solutions`,
 `percentage_of_mutation_decision_variables`, `population_mutation`, `candidate_solution_mutation`, `decision_variable_mutation`,
-`crossover_probability`, `immigration_number`, `crossover`) and optionally `parent_selection`, `ensure_unique_individuals` and
-`mutation_focus_generations`, and `USE_CASES`, the list of use cases it is meant for. A missing or unknown parameter is an error. The docstring of each file says how its parameters were found
-and what they were validated for. Your own configuration is a `.py` file of the same form, chosen by its path
+`crossover_probability`, `immigration_number`, `crossover`), optionally `parent_selection`, `ensure_unique_individuals` and
+`mutation_focus_generations`, and optionally the options found by the larger search space of the hyperparameter optimization:
+`number_of_crossover_parents`, `parent_diversity_mutation_candidate_solution_sampling`, `must_mutate_for_same_parents`,
+`variable_columnar_diversity_mutation_decision_variable_sampling`, `normal_distribution_mutation_min_std_dev`,
+`normal_distribution_mutation_max_std_dev`, `normal_distribution_mutation_min_std_dev_decay_generations`,
+`mutation_focus_exploration_probability`, `crossover_min_probability` and `crossover_max_probability` (they are GAdapt's own argument
+names; an option that a configuration leaves out keeps GAdapt's default). The three configurations of the project set all of them. A
+configuration also defines `USE_CASES`, the list of use cases it is meant for. A missing or unknown parameter is an error. The
+docstring of each file says how its parameters were found and what they were validated for. When a configuration sets
+`normal_distribution_mutation_min_std_dev_decay_generations`, it replaces the common setting of that name. Your own configuration is a `.py` file of the same form, chosen by its path
 (`--gadapt_config my_config.py`).
 
 The configuration replaces the common `--population_size`, `--keep_elitism_percentage` and `--percentage_of_mutation_*` settings for
 GAdapt with diversity mutation only; PyGAD, SciPy DE and CMA-ES keep using the common settings (so GAdapt's population is not the same
 as theirs). The configuration in use is logged at the start of every GAdapt diversity-mutation experiment. The parameters were optimized for
 the shifted functions with 50 variables and 800 evaluations per variable; for other settings they are untested. On rotated functions the
-columnar-diversity operator of `separable_functions` no longer helps (the rotated functions are not separable).
+columnar-diversity operator of `separable_functions` no longer helps (the rotated functions are not separable). The three
+configurations were found with a population size of 8-11 (the common one is 64) and by changing only 1-2 decision variables per candidate
+solution (`all_functions`, `rotated_functions`) or about half of them (`separable_functions`), which is what makes them effective on
+separable and shifted functions; do not expect them to carry over to other budgets or numbers of variables.
 
 ### CMA-ES configurations
 
