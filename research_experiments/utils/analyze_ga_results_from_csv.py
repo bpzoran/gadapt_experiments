@@ -172,23 +172,21 @@ def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, 
     doc.add_paragraph(
         "AFI accounts for the improvement margin from first-generation average fitness down to the diversity minimum. "
         "REC is treated as a minimization metric (lower REC = faster early convergence); positive REC Δ% indicates "
-        "Diversity converges earlier. AUCC & Generations are lower-is-better. Stability is SD Δ% - positive SD Δ% indicates lower standard deviation of the diversity mutation, which means the higher fitness stability. "
-        "(negative → Diversity more stable)."
+        "Diversity converges earlier. AUCC is lower-is-better. Stability is SD Δ% - positive SD Δ% indicates lower standard deviation of the diversity mutation, which means the higher fitness stability."
     )
 
     # Overall
     doc.add_heading("Overall (all functions, all settings)", level=2)
-    t = doc.add_table(rows=1, cols=6)
+    t = doc.add_table(rows=1, cols=5)
     hdr = t.rows[0].cells
-    hdr[0].text = "Compared To"; hdr[1].text = "AFI (%)"; hdr[2].text = "AUCC Δ%"; hdr[3].text = "REC Δ%"; hdr[4].text = "Generations Δ%"; hdr[5].text = "SD Δ%"
+    hdr[0].text = "Compared To"; hdr[1].text = "AFI (%)"; hdr[2].text = "AUCC Δ%"; hdr[3].text = "REC Δ%"; hdr[4].text = "SD Δ%"
     for _, r in overall_df.iterrows():
         rw = t.add_row().cells
         rw[0].text = str(r["compare_to"])
         rw[1].text = f"{r['adjusted_fitness_improvement_%']:.2f}"
         rw[2].text = f"{r['aucc_improvement_%']:.2f}"
         rw[3].text = f"{r['rec_improvement_%']:.2f}"
-        rw[4].text = f"{r['generations_improvement_%']:.2f}"
-        rw[5].text = f"{r['stability_delta_SD']:.4f}"
+        rw[4].text = f"{r['stability_delta_SD']:.4f}"
 
     # Standard Benchmarks (by dimension & saturation)
     doc.add_heading("Standard Benchmarks (by dimension & saturation)", level=2)
@@ -197,9 +195,9 @@ def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, 
         doc.add_heading(f"{nvars} variables", level=3)
         if sub.empty:
             doc.add_paragraph("No data."); continue
-        t = doc.add_table(rows=1, cols=7)
+        t = doc.add_table(rows=1, cols=6)
         hdr = t.rows[0].cells
-        hdr[0].text = "Compared To"; hdr[1].text = "Saturation"; hdr[2].text = "AFI (%)"; hdr[3].text = "AUCC Δ%"; hdr[4].text = "REC Δ%"; hdr[5].text = "Generations Δ%"; hdr[6].text = "SD Δ%"
+        hdr[0].text = "Compared To"; hdr[1].text = "Saturation"; hdr[2].text = "AFI (%)"; hdr[3].text = "AUCC Δ%"; hdr[4].text = "REC Δ%"; hdr[5].text = "SD Δ%"
         for _, r in sub.iterrows():
             rw = t.add_row().cells
             rw[0].text = r["compare_to"]
@@ -207,14 +205,13 @@ def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, 
             rw[2].text = f"{r['adjusted_fitness_improvement_%']:.2f}"
             rw[3].text = f"{r['aucc_improvement_%']:.2f}"
             rw[4].text = f"{r['rec_improvement_%']:.2f}"
-            rw[5].text = f"{r['generations_improvement_%']:.2f}"
-            rw[6].text = f"{r['stability_delta_SD']:.4f}"
+            rw[5].text = f"{r['stability_delta_SD']:.4f}"
 
     # Custom Trigonometric Functions (by saturation only, pooled)
     doc.add_heading("Custom Trigonometric Functions (pooled by saturation)", level=2)
-    t = doc.add_table(rows=1, cols=7)
+    t = doc.add_table(rows=1, cols=6)
     hdr = t.rows[0].cells
-    hdr[0].text = "Compared To"; hdr[1].text = "Saturation"; hdr[2].text = "AFI (%)"; hdr[3].text = "AUCC Δ%"; hdr[4].text = "REC Δ%"; hdr[5].text = "Generations Δ%"; hdr[6].text = "SD Δ%"
+    hdr[0].text = "Compared To"; hdr[1].text = "Saturation"; hdr[2].text = "AFI (%)"; hdr[3].text = "AUCC Δ%"; hdr[4].text = "REC Δ%"; hdr[5].text = "SD Δ%"
     for _, r in cust_agg.iterrows():
         rw = t.add_row().cells
         rw[0].text = r["compare_to"]
@@ -222,8 +219,7 @@ def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, 
         rw[2].text = f"{r['adjusted_fitness_improvement_%']:.2f}"
         rw[3].text = f"{r['aucc_improvement_%']:.2f}"
         rw[4].text = f"{r['rec_improvement_%']:.2f}"
-        rw[5].text = f"{r['generations_improvement_%']:.2f}"
-        rw[6].text = f"{r['stability_delta_SD']:.4f}"
+        rw[5].text = f"{r['stability_delta_SD']:.4f}"
 
     # Statistical Significance Testing
     doc.add_heading("Statistical Significance Testing", level=2)
@@ -327,7 +323,11 @@ def generate_results(input_path: str, outdir: str):
         "Separated Trig Arithmetic Function"
     ]
 
-    rel_std = rel_all[rel_all["experiment"].isin(standard_funcs)]
+    # function_transform prefixes the names ("Shifted Sphere Function", "Shifted Rotated Sphere Function"), so the
+    # prefix is dropped before a function is classified as standard or custom
+    base_names = rel_all["experiment"].str.replace(r"^(?:(?:shifted|rotated)\s+)+", "", case=False, regex=True)
+
+    rel_std = rel_all[base_names.isin(standard_funcs)]
     std_agg = (rel_std.groupby(["number_of_variables", "saturation", "compare_to"])[
                    ["adjusted_fitness_improvement_%", "aucc_improvement_%", "rec_improvement_%",
                     "generations_improvement_%", "stability_delta_SD"]
@@ -335,7 +335,7 @@ def generate_results(input_path: str, outdir: str):
     std_agg_path = os.path.join(outdir, "rel_improvements_standard_by_dim_sat_AFI.csv")
     std_agg.to_csv(std_agg_path, index=False)
 
-    rel_cust = rel_all[rel_all["experiment"].isin(custom_funcs)]
+    rel_cust = rel_all[base_names.isin(custom_funcs)]
     cust_agg = (rel_cust.groupby(["saturation", "compare_to"])[
                     ["adjusted_fitness_improvement_%", "aucc_improvement_%", "rec_improvement_%",
                      "generations_improvement_%", "stability_delta_SD"]
