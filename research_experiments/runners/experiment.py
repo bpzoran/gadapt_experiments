@@ -165,6 +165,10 @@ class Experiment:
                 "The evaluation-budget modes need a GAdapt release with exit_check=\"evaluations\" and max_evaluations "
                 f"(gadapt {_installed_gadapt_version()} is installed in {sys.executable}; it does not have them). "
                 "Install gadapt>=0.5.6 in that environment: pip install -r requirements.txt")
+        if options.get("saturation_to_reset") is not None and "saturation_to_reset" not in inspect.signature(GA.__init__).parameters:
+            raise RuntimeError(
+                f"The GAdapt configuration sets saturation_to_reset, which needs gadapt>=0.5.7 (gadapt {_installed_gadapt_version()} is "
+                f"installed in {sys.executable}). Install it in that environment: pip install -r requirements.txt")
         # the common settings; a strategy may replace any of them through options
         parameters = dict(population_size=self.app_settings.population_size,
                           percentage_of_mutation_candidate_solutions=self.app_settings.percentage_of_mutation_candidate_solutions,
