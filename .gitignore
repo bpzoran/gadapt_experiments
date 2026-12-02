@@ -10,4 +10,4 @@ CLAUDE.md
 claude_code_rotated_functions.md
 .vs/*
 manual_command_separable_functions.ps1
-manual_command_all_functions.ps1
+/manual_commands/*
