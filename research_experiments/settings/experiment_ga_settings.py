@@ -58,9 +58,9 @@ class ExperimentGASettings:
         seed: int | None = None,
         function_transform: str = "none",
         workers: int = 1,
-        gadapt_config: str = "all_functions",
-        cmaes_config: str = "none",
-        scipy_de_config: str = "none",
+        gadapt_config: str = "auto",
+        cmaes_config: str = "auto",
+        scipy_de_config: str = "auto",
         log_to_file: bool = True,
         plot_stat = "mean",
         plot_band = "ci",
@@ -637,7 +637,8 @@ class ExperimentGASettings:
 
     @property
     def gadapt_config(self) -> str:
-        """The configuration of GAdapt with diversity mutation: the name of a module of settings/gadapt_configs, or a path of a .py file."""
+        """The configuration of GAdapt with diversity mutation: the name of a module of settings/gadapt_configs, a path of a .py file, or "auto"
+        (the default: the separable_functions configuration for separable functions, all_functions for the others)."""
         return self._gadapt_config
 
     @gadapt_config.setter
@@ -648,24 +649,26 @@ class ExperimentGASettings:
 
     @property
     def cmaes_config(self) -> str:
-        """The configuration of CMA-ES: the name of a module of settings/cmaes_configs, a path of a .py file, or "none" (the common settings)."""
+        """The configuration of CMA-ES: the name of a module of settings/cmaes_configs, a path of a .py file, "none" (the common settings), or "auto" (the
+        default: the separable_functions configuration for separable functions, the common settings for the others)."""
         return self._cmaes_config
 
     @cmaes_config.setter
     def cmaes_config(self, value: str):
         if value is None or not str(value).strip():
-            value = "none"
+            value = "auto"
         self._cmaes_config = str(value).strip()
 
     @property
     def scipy_de_config(self) -> str:
-        """The configuration of SciPy DE: the name of a module of settings/scipy_de_configs, a path of a .py file, or "none" (the common settings)."""
+        """The configuration of SciPy DE: the name of a module of settings/scipy_de_configs, a path of a .py file, "none" (the common settings), or "auto" (the
+        default: the separable_functions configuration for separable functions, the common settings for the others)."""
         return self._scipy_de_config
 
     @scipy_de_config.setter
     def scipy_de_config(self, value: str):
         if value is None or not str(value).strip():
-            value = "none"
+            value = "auto"
         self._scipy_de_config = str(value).strip()
 
     @property

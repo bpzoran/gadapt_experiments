@@ -8,6 +8,7 @@ import numpy as np
 from cmaes import CMA
 
 from research_experiments.settings.cmaes_configs import load_cmaes_config
+from research_experiments.settings.config_selection import DEFAULT_CONFIGS, is_auto
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations
@@ -95,6 +96,7 @@ def execute_cmaes_experiment(
     result_list=None,
     run_records: Optional[list] = None,
     budget: Optional[int] = None,
+    config_name: Optional[str] = None,
 ) -> Tuple[list[list[float]], float, float, float]:
     """
     Execute a CMA-ES optimization experiment on continuous variables.
@@ -116,6 +118,8 @@ def execute_cmaes_experiment(
         result_list: List to append result messages to
         run_records: If given, a RunRecord (time, evaluations, evaluation trace, restarts) is appended for every run
         budget: Budget of cost-function evaluations, or None for the stagnation rule + generation cap
+        config_name: The CMA-ES configuration to use, already chosen for this function (see config_selection); None = the
+            setting --cmaes_config as it is ("auto" counts as none)
 
     Returns:
         Tuple of (min_cost_per_generations_per_run, final_min_cost, mean_fitness_per_generation, final_average_generations_completed)
@@ -131,12 +135,13 @@ def execute_cmaes_experiment(
     cma_bounds = np.stack([lows, highs], axis=1)
     center = (lows + highs) / 2.0
     # the population size and the sigma: the CMA-ES configuration, if there is one, otherwise the common settings
-    cmaes_parameters = load_cmaes_config(app_settings.cmaes_config)
+    config_name = config_name if config_name is not None else DEFAULT_CONFIGS["cmaes"] if is_auto(app_settings.cmaes_config) else app_settings.cmaes_config
+    cmaes_parameters = load_cmaes_config(config_name)
     if cmaes_parameters is None:
         population_size, sigma_fraction = app_settings.population_size, app_settings.cmaes_sigma_fraction
     else:
         population_size, sigma_fraction = cmaes_parameters["population_size"], cmaes_parameters["sigma_fraction"]
-        log_message_info(f"CMA-ES configuration '{app_settings.cmaes_config}': population_size = {population_size}, "
+        log_message_info(f"CMA-ES configuration '{config_name}': population_size = {population_size}, "
                          f"sigma_fraction = {sigma_fraction}")
     sigma = sigma_fraction * float(np.mean(highs - lows))
     seeded = app_settings.seed is not None

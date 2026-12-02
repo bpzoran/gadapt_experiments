@@ -3,7 +3,8 @@ from typing import Callable
 
 from research_experiments.utils.exp_logging import init_logging, log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings, BUDGET_MODES, FUNCTION_TRANSFORMS
-from research_experiments.settings.gadapt_configs import load_gadapt_use_cases
+from research_experiments.settings.config_selection import is_auto
+from research_experiments.settings.gadapt_configs import DEFAULT_GADAPT_CONFIG, load_gadapt_use_cases
 
 _logged_use_cases = [None]
 
@@ -77,17 +78,21 @@ def run_experiment(experiment: Callable) -> None:
                              "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
     parser.add_argument("--gadapt_config", type=str,
                         help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"
-                             "gadapt_configs (all_functions, the default, separable_functions or rotated_functions), or the path of a .py file that defines "
-                             "GADAPT_PARAMETERS. It replaces the common population size, elitism and mutation percentages for that strategy")
+                             "gadapt_configs (all_functions, separable_functions or rotated_functions), the path of a .py file that defines "
+                             "GADAPT_PARAMETERS, or auto (the default: separable_functions for the separable functions Sphere, Rastrigin, "
+                             "Styblinski-Tang, High-Conditioned Elliptic and Levy unless they are rotated, all_functions for the others). "
+                             "It replaces the common population size, elitism and mutation percentages for that strategy")
     parser.add_argument("--cmaes_config", type=str,
                         help="Configuration of CMA-ES: the name of a module of research_experiments/settings/cmaes_configs "
-                             "(separable_functions), the path of a .py file that defines CMAES_PARAMETERS, or none (the default: "
-                             "the common --population_size and --cmaes_sigma_fraction). It replaces these two settings for CMA-ES only")
+                             "(separable_functions), the path of a .py file that defines CMAES_PARAMETERS, none (the common --population_size and "
+                             "--cmaes_sigma_fraction), or auto (the default: separable_functions for the separable functions unless they "
+                             "are rotated, none for the others). It replaces these two settings for CMA-ES only")
     parser.add_argument("--scipy_de_config", type=str,
                         help="Configuration of SciPy Differential Evolution: the name of a module of research_experiments/settings/"
                              "scipy_de_configs (all_functions, separable_functions, rotated_functions), the path of a .py file that "
-                             "defines SCIPY_DE_PARAMETERS, or none (the default: the common --population_size and --scipy_de_strategy, "
-                             "mutation (0.5, 1), recombination 0.7). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
+                             "defines SCIPY_DE_PARAMETERS, none (the common --population_size and --scipy_de_strategy, "
+                             "mutation (0.5, 1), recombination 0.7), or auto (the default: separable_functions for the separable functions "
+                             "unless they are rotated, none for the others). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
     parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
                         help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
                              "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "
@@ -163,10 +168,12 @@ def run_experiment(experiment: Callable) -> None:
         use_case_source = "the command line or run file (--usecase)"
     elif app_settings.gadapt_diversity_mutation_enabled:
         # no functions were chosen: the functions of the GAdapt configuration, if it names any (otherwise all of them run)
-        config_use_cases = load_gadapt_use_cases(app_settings.gadapt_config)
+        # with "auto" the functions of the usual configuration (the ten scalable ones; the separable ones are a subset)
+        use_case_config = DEFAULT_GADAPT_CONFIG if is_auto(app_settings.gadapt_config) else app_settings.gadapt_config
+        config_use_cases = load_gadapt_use_cases(use_case_config)
         if config_use_cases is not None:
             app_settings.use_cases = config_use_cases
-            use_case_source = f"the GAdapt configuration '{app_settings.gadapt_config}'"
+            use_case_source = f"the GAdapt configuration '{use_case_config}'" + (" (auto)" if is_auto(app_settings.gadapt_config) else "")
 
     if "--mutation_ratio" in unknown:
         print("WARNING: --mutation_ratio was removed and is ignored. The mutation probabilities of the PyGAD strategies are set with "

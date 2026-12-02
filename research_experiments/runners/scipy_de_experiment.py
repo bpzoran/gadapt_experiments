@@ -9,6 +9,7 @@ from scipy.optimize import differential_evolution
 
 from research_experiments.utils.exp_logging import log_message_info
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
+from research_experiments.settings.config_selection import DEFAULT_CONFIGS, is_auto
 from research_experiments.settings.scipy_de_configs import load_scipy_de_config
 from research_experiments.utils.budget import EARLY_WINDOW_SHARE, RunRecord, cost_at_evaluations
 from research_experiments.utils.experiment_utils import number_of_generations_for_performance_check
@@ -78,6 +79,7 @@ def execute_scipy_de_experiment(
     result_list=None,
     run_records: Optional[list] = None,
     budget: Optional[int] = None,
+    config_name: Optional[str] = None,
 ) -> Tuple[list[list[float]], float, float, int]:
     """
     Execute a SciPy Differential Evolution optimization experiment.
@@ -88,6 +90,8 @@ def execute_scipy_de_experiment(
         optimization_name: Name of the optimization for logging
         result_list: List to append result messages to
         run_records: If given, a RunRecord (time, evaluations, evaluation trace) is appended for every run
+        config_name: The SciPy DE configuration to use, already chosen for this function (see config_selection); None = the
+            setting --scipy_de_config as it is ("auto" counts as none)
         budget: Budget of cost-function evaluations, or None for the stagnation rule + generation cap.
             With a budget there is no early stop (tol = 0, atol < 0 so SciPy's convergence test never holds, no
             NoImprovementStopper), and DE runs
@@ -109,7 +113,8 @@ def execute_scipy_de_experiment(
     min_cost_per_generations_per_run = []
     final_min_cost = math.nan
     # the population, strategy, mutation and recombination: the SciPy DE configuration, if there is one, otherwise the common settings
-    de_config = load_scipy_de_config(app_settings.scipy_de_config)
+    config_name = config_name if config_name is not None else DEFAULT_CONFIGS["scipy_de"] if is_auto(app_settings.scipy_de_config) else app_settings.scipy_de_config
+    de_config = load_scipy_de_config(config_name)
     if de_config is None:
         popsize_multiplier = max(1, app_settings.population_size // len(bounds))
         de_strategy, de_mutation, de_recombination = app_settings.scipy_de_strategy, (0.5, 1), 0.7
@@ -118,7 +123,7 @@ def execute_scipy_de_experiment(
         de_strategy = de_config["strategy"]
         de_mutation = (de_config["mutation_low"], de_config["mutation_high"])
         de_recombination = de_config["recombination"]
-        log_message_info(f"SciPy DE configuration '{app_settings.scipy_de_config}': popsize = {popsize_multiplier} x {len(bounds)} variables, "
+        log_message_info(f"SciPy DE configuration '{config_name}': popsize = {popsize_multiplier} x {len(bounds)} variables, "
                          f"strategy = {de_strategy}, mutation = {de_mutation}, recombination = {de_recombination}")
     actual_pop_size = popsize_multiplier * len(bounds)
     if budget is not None:

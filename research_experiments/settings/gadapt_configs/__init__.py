@@ -7,6 +7,9 @@ A configuration may also define `USE_CASES`, the list of use cases (functions) t
 functions that run when the run file (`USE_CASES`) or the command line (`--usecase`) does not say which ones to run; the run file and the
 command line always override them. Without `USE_CASES` in the configuration (and in the run file) all the use cases run.
 
+The default, `--gadapt_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated) and `all_functions`
+to the others (see config_selection).
+
 Available configurations (the names of the modules of this package):
 
     all_functions         optimized for all ten scalable benchmark functions together (use cases 4 5 6 7 8 11 13 14 15 16), shifted

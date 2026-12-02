@@ -368,6 +368,16 @@ The parameters of GAdapt with diversity mutation are not set in the code but in 
 for (`USE_CASES`). If the run file (`USE_CASES`) or the command line (`--usecase`) names functions, those run instead, so any
 configuration can be combined with any functions.
 
+**Automatic choice per function (`auto`, the default of all three algorithms).** The settings `--gadapt_config`, `--cmaes_config` and
+`--scipy_de_config` default to `auto`: every function gets its own configuration. A **separable** function - Sphere, Rastrigin,
+Styblinski-Tang, High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16) - runs with the `separable_functions` configuration of the
+algorithm, if the algorithm has one (GAdapt, CMA-ES and SciPy DE all have one). Every other function runs with the usual configuration of the
+algorithm: `all_functions` for GAdapt, the common settings (`none`) for CMA-ES and SciPy DE. A rotated function (`--function_transform
+rotated` or `shifted_rotated`) is not separable any more, so it gets the usual configuration, not the separable one. A configuration named
+explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions, as before. The configuration chosen is logged
+for each function and algorithm. The separable configurations of CMA-ES and SciPy DE were optimized for Sphere, Rastrigin and Styblinski-Tang
+only (see below); they are applied to High-Conditioned Elliptic and Levy too, which were added later.
+
 | Configuration | Optimized for (its `USE_CASES`) | Validated for |
 |---------------|---------------|---------------|
 | `all_functions` (default) | the ten scalable functions together: Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 4 5 6 7 8 11 13 14 15 16) | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -0.58 (defaults) -> -4.58 (the previous configuration: -4.17); better on 9 of 10 functions by the mean log10 gap, worse on Schwefel 1.2; needs gadapt >= 0.5.7 (`saturation_to_reset`) |
@@ -381,7 +391,7 @@ scalable, non-separable and added functions (4 5 6 7 8 11 13 14 15 16) run; to i
 file or on the command line.
 
 ```bash
-# in run / run.ps1:  GADAPT_CONFIG="separable_functions"   (USE_CASES stays empty: the configuration's functions run)
+# in run / run.ps1:  GADAPT_CONFIG="separable_functions"   (USE_CASES stays empty: the functions of the usual configuration run)
 ./run --gadapt_config separable_functions --function_transform shifted \
       --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
 ```
@@ -412,13 +422,13 @@ separable and shifted functions; do not expect them to carry over to other budge
 
 ### CMA-ES configurations
 
-By default CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3). `--cmaes_config` (run files: `CMAES_CONFIG`)
+Without a configuration (`--cmaes_config none`) CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3); with the default `auto` it does so for every function except the separable ones. `--cmaes_config` (run files: `CMAES_CONFIG`)
 replaces these two settings for CMA-ES only with the values of a configuration. Unlike a GAdapt configuration it does not name the functions
 to run; `USE_CASES` / `--usecase` do.
 
 | Configuration | `population_size` | `sigma_fraction` | Optimized for | Validated for |
 |---------------|------|------|---------------|---------------|
-| `none` (default) | `--population_size` | `--cmaes_sigma_fraction` | - | - |
+| `none` | `--population_size` | `--cmaes_sigma_fraction` | - | - |
 | `separable_functions` | 143 | 0.1369 | Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11; 15 and 16 were added later) | shifted functions, 50 variables, 800 evaluations per variable. Weak evidence: the mean log10 gap fell from -1.69 to -2.69 on fresh seeds, but the gain comes from Styblinski-Tang only |
 
 The same search for all six scalable functions, shifted or shifted and rotated, found nothing better than the common settings, so there is
@@ -427,14 +437,14 @@ no configuration for them. Your own configuration is a `.py` file that defines `
 
 ### SciPy DE configurations
 
-By default SciPy DE uses the common `--population_size` (64, so a population of 64 // variables times the variables), `--scipy_de_strategy`
+Without a configuration (`--scipy_de_config none`) SciPy DE uses the common `--population_size` (64, so a population of 64 // variables times the variables), `--scipy_de_strategy`
 (`best1exp`), the mutation factor dithered between 0.5 and 1, and recombination 0.7. `--scipy_de_config` (run files: `SCIPY_DE_CONFIG`) replaces
 all of them for SciPy DE only with the values of a configuration: `popsize` (the population is `popsize` x the number of variables), `strategy`,
 `mutation_low`, `mutation_high` and `recombination`. Like a CMA-ES configuration, it does not name the functions to run; `USE_CASES` / `--usecase` do.
 
 | Configuration | `popsize` | `strategy` | mutation | `recombination` | Optimized for | Fresh-seed mean log10 gap: default -> tuned |
 |---------------|------|------|------|------|---------------|------|
-| `none` (default) | `--population_size` // variables | `--scipy_de_strategy` | (0.5, 1) | 0.7 | - | - |
+| `none` | `--population_size` // variables | `--scipy_de_strategy` | (0.5, 1) | 0.7 | - | - |
 | `all_functions` | 1 | `randtobest1bin` | (0.1212, 1.004) | 0.1713 | Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, shifted (use cases 4 5 6 7 8 11) | -1.84 -> -4.88 (Rastrigin gets worse) |
 | `separable_functions` | 1 | `randtobest1bin` | (0.1015, 0.5807) | 0.05617 | Sphere, Rastrigin, Styblinski-Tang, shifted (use cases 4 6 11) | -1.50 -> -4.96 |
 | `rotated_functions` | 1 | `currenttobest1bin` | (0.5418, 0.6829) | 0.4557 | the six scalable functions, shifted and rotated (use cases 4 5 6 7 8 11) | +0.29 -> -3.46 |
@@ -478,9 +488,9 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 |----------|---------|-------------|
 | `--pygad_parent_selection` | `"roulette_wheel"` | Parent selection of the PyGAD strategies: `roulette_wheel` (the custom selection, as in GAdapt), or a PyGAD type: `sss`, `rws`, `sus`, `rank`, `random`, `tournament` |
 | `--scipy_de_strategy` | `"best1exp"` | Strategy of SciPy Differential Evolution, any strategy of `scipy.optimize.differential_evolution` |
-| `--gadapt_config` | `"all_functions"` | Configuration of GAdapt with diversity mutation: `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [GAdapt configurations](#gadapt-configurations)) |
-| `--cmaes_config` | `"none"` | Configuration of CMA-ES: `none` (the common `--population_size` and `--cmaes_sigma_fraction`), `separable_functions` or the path of a `.py` file (see [CMA-ES configurations](#cma-es-configurations)) |
-| `--scipy_de_config` | `"none"` | Configuration of SciPy DE: `none` (the common `--population_size` and `--scipy_de_strategy`, mutation (0.5, 1), recombination 0.7), `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [SciPy DE configurations](#scipy-de-configurations)) |
+| `--gadapt_config` | `"auto"` | Configuration of GAdapt with diversity mutation: `auto` (`separable_functions` for the separable functions that are not rotated, `all_functions` for the others), `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [GAdapt configurations](#gadapt-configurations)) |
+| `--cmaes_config` | `"auto"` | Configuration of CMA-ES: `auto` (`separable_functions` for the separable functions that are not rotated, `none` for the others), `none` (the common `--population_size` and `--cmaes_sigma_fraction`), `separable_functions` or the path of a `.py` file (see [CMA-ES configurations](#cma-es-configurations)) |
+| `--scipy_de_config` | `"auto"` | Configuration of SciPy DE: `auto` (`separable_functions` for the separable functions that are not rotated, `none` for the others), `none` (the common `--population_size` and `--scipy_de_strategy`, mutation (0.5, 1), recombination 0.7), `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [SciPy DE configurations](#scipy-de-configurations)) |
 | `--budget_mode` | `"generations"` | Termination of every strategy: `generations` (stagnation rule `saturation_criteria` + generation cap `number_of_generations`), `evaluations_per_variable` (budget B = `evaluations_per_variable` x number of variables) or `fixed_evaluations` (B = `max_evaluations`). See *Evaluation-budget modes* below |
 | `--plot_stat` | `"mean"` | Statistic to plot |
 | `--plot_band` | `"ci"` | Plot band type |
