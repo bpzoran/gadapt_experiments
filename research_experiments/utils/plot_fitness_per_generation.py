@@ -84,6 +84,15 @@ def compute_afi_percent(metrics_by_strategy, baseline, ref="diversity mutation",
 
     return 100.0 * (f_base_min - f_div_min) / denom
 
+def format_afi_percent(value: float) -> str:
+    """
+    AFI as printed in the plots: two decimals, or exponential notation for a non-zero value below 0.01 in magnitude,
+    which two decimals would show as 0.00.
+    """
+    if value != 0 and abs(value) < 0.01:
+        return f"{value:.2e}%"
+    return f"{value:.2f}%"
+
 def plot_convergence_curve(
     agg,
     x0,
@@ -292,13 +301,13 @@ def plot_convergence_curve(
     # Build AFI text with available comparisons
     afi_text_lines = []
     if not np.isnan(afi_vs_adaptive):
-        afi_text_lines.append(f"AFI vs adaptive: {afi_vs_adaptive:.2f}%")
+        afi_text_lines.append(f"AFI vs adaptive: {format_afi_percent(afi_vs_adaptive)}")
     if not np.isnan(afi_vs_random):
-        afi_text_lines.append(f"AFI vs random: {afi_vs_random:.2f}%")
+        afi_text_lines.append(f"AFI vs random: {format_afi_percent(afi_vs_random)}")
     if not np.isnan(afi_vs_differential):
-        afi_text_lines.append(f"AFI vs differential: {afi_vs_differential:.2f}%")
+        afi_text_lines.append(f"AFI vs differential: {format_afi_percent(afi_vs_differential)}")
     if not np.isnan(afi_vs_cmaes):
-        afi_text_lines.append(f"AFI vs CMA-ES: {afi_vs_cmaes:.2f}%")
+        afi_text_lines.append(f"AFI vs CMA-ES: {format_afi_percent(afi_vs_cmaes)}")
     
     afi_text = "\n".join(afi_text_lines) if afi_text_lines else "AFI: N/A"
     

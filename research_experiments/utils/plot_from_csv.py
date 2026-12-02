@@ -29,6 +29,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from statistics import fmean
 
 import numpy as np
 import pandas as pd
@@ -105,7 +106,17 @@ def _load_summary(path: str) -> dict[str, dict[str, float]]:
     return summary
 
 
-def combine_per_function(plot_paths: list[str], outdir: str, budget_rules: dict[str, str] | None = None) -> list[str]:
+def _use_exact_minima(summary: dict[str, dict[str, float]], runs: dict) -> None:
+    """
+    Replaces avg_min_fitness, which final_results keeps with six decimals only, by the mean of the per-run minima, as
+    in the experiment itself. AFI is the difference of two such averages, so small values would be rounding noise.
+    """
+    for strategy, strategy_runs in runs.items():
+        if strategy in summary:
+            summary[strategy]["avg_min_fitness"] = fmean(float(min(run)) for run in strategy_runs)
+
+
+def combine_per_function(plot_paths: list[str],outdir: str, budget_rules: dict[str, str] | None = None) -> list[str]:
     """
     Stack the per-experiment PNGs of each function (same name and saturation, or same budget rule) into one
     image: fewest variables on top, most at the bottom. Panels keep their native resolution; narrower
@@ -198,6 +209,7 @@ def regenerate_plots(csv_dir: str, outdir: str, x_max: float | None = None,
             epv = budget // nvars if budget_mode == "evaluations_per_variable" else None
             grid = grid_for_traces(traces, budget)
             grid_runs = {strategy: resample_runs(strategy_traces, grid) for strategy, strategy_traces in traces.items()}
+            _use_exact_minima(summary, grid_runs)
             curves = {
                 strategy: aggregate_on_grid(
                     aggregate_gap_convergence(strategy_runs, len(grid), f_star, floor=floor, stat=stat, band=band, rng=rng),
@@ -224,6 +236,7 @@ def regenerate_plots(csv_dir: str, outdir: str, x_max: float | None = None,
                 budget_rules[path] = f"{epv} x D" if epv is not None else str(budget)
             print(f"Plotted {name}")
             continue
+        _use_exact_minima(summary, runs)
         curves = {
             strategy: aggregate_gap_convergence(strategy_runs, int(x_max), f_star, floor=floor,
                                                 stat=stat, band=band, rng=rng)
