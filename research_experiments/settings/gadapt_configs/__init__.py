@@ -50,7 +50,7 @@ FIXED_OPTIONS: dict[str, Any] = dict(
     mutation_focus_generations=None,
 )
 
-# options that were optimized in the later, larger search space (gadapt_hyperparameter_optimization, --search-space full); the names are
+# options that were optimized in the later, larger search space (gadapt_hyperparameter_optimization, --search-space full and full2); the names are
 # those of the arguments of gadapt.ga.GA. When a configuration leaves one out, GAdapt uses its own default.
 OPTIONAL_OPTIONS = (
     "number_of_crossover_parents",     # how many of the elite candidate solutions are parents; -1 = all of them
@@ -63,6 +63,7 @@ OPTIONAL_OPTIONS = (
     "mutation_focus_exploration_probability",
     "crossover_min_probability",
     "crossover_max_probability",
+    "saturation_to_reset",             # gadapt >= 0.5.7: after this many generations without a better minimal cost the bounds are narrowed, None = off
 )
 
 DEFAULT_GADAPT_CONFIG = "all_functions"
