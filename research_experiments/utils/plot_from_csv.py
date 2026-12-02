@@ -108,8 +108,9 @@ def _load_summary(path: str) -> dict[str, dict[str, float]]:
 
 def _use_exact_minima(summary: dict[str, dict[str, float]], runs: dict) -> None:
     """
-    Replaces avg_min_fitness, which final_results keeps with six decimals only, by the mean of the per-run minima, as
-    in the experiment itself. AFI is the difference of two such averages, so small values would be rounding noise.
+    Replaces avg_min_fitness, which the final_results of older sessions keep with six decimals only, by the mean of the
+    per-run minima, as in the experiment itself. AFI is the difference of two such averages, so small values would be
+    off by the rounding.
     """
     for strategy, strategy_runs in runs.items():
         if strategy in summary:

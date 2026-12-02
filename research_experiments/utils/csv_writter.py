@@ -156,7 +156,7 @@ def export_ga_summary_to_csv(
     experiment_name: str,
     number_of_variables: int,
     saturation_generations: int,
-    float_fmt: str = ".6f",
+    float_fmt: str = "",  # "" keeps every digit; averages near the optimum differ far beyond the sixth decimal
     budget_mode: str = "generations",
     evaluation_budget: int | None = None,
     function_transform: str = "none",
