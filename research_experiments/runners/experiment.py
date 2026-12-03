@@ -26,7 +26,10 @@ from research_experiments.runners.cmaes_experiment import execute_cmaes_experime
 from research_experiments.functions.transformed import (TRANSFORMABLE_FUNCTIONS, make_transformed_function,
                                                         transform_prefix)
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
-from research_experiments.settings.gadapt_configs import load_gadapt_config
+from research_experiments.settings.cmaes_configs import available_cmaes_configs
+from research_experiments.settings.config_selection import resolve_config
+from research_experiments.settings.gadapt_configs import available_gadapt_configs, load_gadapt_config
+from research_experiments.settings.scipy_de_configs import available_scipy_de_configs
 from research_experiments.utils.experiment_utils import transform_function_string, get_fitness_range, summarize_ga, \
     number_of_generations_for_performance_check
 from research_experiments.utils.plot_fitness_per_generation import plot_convergence_curve
@@ -210,6 +213,12 @@ class Experiment:
         number_of_variables = len(self._args_bounds)
         # the budget of cost-function evaluations, or None for the stagnation rule + generation cap
         budget = app_settings.get_evaluation_budget(number_of_variables)
+        # the configuration of each algorithm for this function: a separable (not rotated) function gets the separable_functions
+        # configuration of the algorithm, if it has one (config_selection); a configuration named in the settings is used as it is
+        function_name = getattr(self._base_f, "__name__", "")
+        gadapt_config, gadapt_why = resolve_config(app_settings.gadapt_config, "gadapt", available_gadapt_configs(), function_name, self._effective_transform)
+        cmaes_config, _ = resolve_config(app_settings.cmaes_config, "cmaes", available_cmaes_configs(), function_name, self._effective_transform)
+        scipy_de_config, _ = resolve_config(app_settings.scipy_de_config, "scipy_de", available_scipy_de_configs(), function_name, self._effective_transform)
         pygad_parent_selection_type = get_pygad_parent_selection(self.app_settings.pygad_parent_selection)
 
         # the optimization of each enabled strategy: (name, unit of its length, function that runs it)
@@ -223,7 +232,8 @@ class Experiment:
                 optimization_name=name,
                 result_list=result_list,
                 run_records=records,
-                budget=budget)))
+                budget=budget,
+                config_name=scipy_de_config)))
         if self.app_settings.cmaes_enabled:
             strategies.append(("cma-es", "generations", lambda records, name: execute_cmaes_experiment(
                 cost_function=self.f,
@@ -231,7 +241,8 @@ class Experiment:
                 optimization_name=name,
                 result_list=result_list,
                 run_records=records,
-                budget=budget)))
+                budget=budget,
+                config_name=cmaes_config)))
         if self.app_settings.pygad_random_mutation_enabled:
             ##### PyGAD OPTIMIZATION WITH RANDOM MUTATION ###############
             # Define min, max values, and steps for each parameter
@@ -265,8 +276,8 @@ class Experiment:
             ##### GADAPT OPTIMIZATION WITH DIVERSITY MUTATION ###############
             # The parameters come from the GAdapt configuration chosen with --gadapt_config (settings/gadapt_configs): they replace
             # the common population size, elitism and mutation percentages for this strategy only.
-            gadapt_parameters = load_gadapt_config(self.app_settings.gadapt_config)
-            log_message_info(f"GAdapt diversity mutation uses the configuration '{self.app_settings.gadapt_config}': "
+            gadapt_parameters = load_gadapt_config(gadapt_config)
+            log_message_info(f"GAdapt diversity mutation uses the configuration '{gadapt_config}' ({gadapt_why}): "
                              + ", ".join(f"{k}={v!r}" for k, v in gadapt_parameters.items()))
             # the decay of the minimum standard deviation: the configuration's value when it sets one, otherwise the common setting
             gadapt_parameters = {"normal_distribution_mutation_min_std_dev_decay_generations":

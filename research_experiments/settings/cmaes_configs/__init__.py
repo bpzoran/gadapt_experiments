@@ -3,7 +3,8 @@ Configurations of CMA-ES. A configuration is a Python module in this package (or
 with the two parameters that were optimized: `population_size` and `sigma_fraction` (the initial standard deviation, as a fraction of the
 range of the variables). The run files (`run`, `run.ps1`) and the command line choose one, with `--cmaes_config <name or path to a .py file>`.
 
-Without a configuration (`--cmaes_config none`, the default) CMA-ES uses the common settings: `--population_size` and `--cmaes_sigma_fraction`.
+The default, `--cmaes_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated) and no configuration
+to the others (see config_selection). Without a configuration (`--cmaes_config none`) CMA-ES uses the common settings: `--population_size` and `--cmaes_sigma_fraction`.
 With a configuration, it replaces these two settings for CMA-ES only; the other strategies keep using the common population size.
 Unlike the GAdapt configurations, a CMA-ES configuration does not name the functions to run: the functions are chosen by the run file
 (`USE_CASES`) or the command line (`--usecase`).
