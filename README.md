@@ -619,6 +619,9 @@ Each experiment gets a convergence plot (`<experiment>.png`, 300 dpi) and a
 range (`0..number_of_generations`), so they can be compared directly; extra text such
 as the "Avg gen" labels is placed outside the axes box instead of resizing it.
 
+Every plot states the number of runs behind it: the convergence plots and the `_counts.png` diagnostic show "Runs: N" (top right), and the
+summary charts in `output/charts_standard` and `output/charts_custom` show "Runs per function and strategy: N" under the title.
+
 - **Curves** show the mean best-so-far fitness over **all** runs at each generation.
   A run that stops early keeps its final value for the rest of the range, so the end of
   each curve equals the average minimum fitness in `final_results_*.csv`. (Averaging only

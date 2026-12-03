@@ -34,6 +34,26 @@ def _fixed_figure_and_axes():
     return fig, ax
 
 
+def runs_text(series_dict: dict, n_runs: int | None = None) -> str:
+    """
+    "Runs: 50" for the number of runs behind the plot. The number is `n_runs` when given, otherwise it is read from the series:
+    the runs of a strategy are all running at the first checkpoint, so the largest n_at_gen is the number of its runs. When the
+    strategies have different numbers of runs, each one is named.
+    """
+    if n_runs is not None:
+        return f"Runs: {int(n_runs)}"
+    counts = {}
+    for label, s in series_dict.items():
+        n = np.asarray(s.get("n_at_gen", []), dtype=float)
+        if n.size and not np.all(np.isnan(n)):
+            counts[label] = int(np.nanmax(n))
+    if not counts:
+        return "Runs: n/a"
+    if len(set(counts.values())) == 1:
+        return f"Runs: {next(iter(counts.values()))}"
+    return "Runs: " + ", ".join(f"{label} {n}" for label, n in counts.items())
+
+
 def _format_evaluation_axis(ax) -> None:
     """Thousands separators and few ticks on an x-axis of evaluations (budgets run into the millions)."""
     ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
@@ -117,6 +137,7 @@ def plot_convergence_curve(
     gap_label: str = "Gap to optimum f \u2212 f*",
     budget: int | None = None,
     panel_title: str | None = None,
+    n_runs: int | None = None,
 ):
     """
     agg:
@@ -139,6 +160,10 @@ def plot_convergence_curve(
       marks the budget, and the early-convergence window is the first 25% of the budget. The dashed line of a strategy
       that marks where it stops is drawn only if its average number of evaluations is below the budget.
       Without `budget` the plot is the generation plot.
+
+    Runs:
+      Every figure states the number of runs ("Runs: 50", top right). It is `n_runs` when given, otherwise it is read from the
+      `n_at_gen` of the series (the number of runs still running at the first checkpoint).
 
     Saving:
       If save=True, figures are saved to `outdir` using `basename` and `formats`
@@ -318,6 +343,10 @@ def plot_convergence_curve(
         bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.6", alpha=0.9)
     )
 
+    runs_label = runs_text(series_dict, n_runs)
+    ax.text(0.985, 0.985, runs_label, transform=ax.transAxes, va='top', ha='right', fontsize=9,
+            bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.6", alpha=0.9))
+
     saved_paths: list[str] = []
 
     # --- Diagnostic plot: #runs per generation for all series ---
@@ -347,7 +376,9 @@ def plot_convergence_curve(
 
         if budget_mode:
             _draw_budget_line(ax2, budget)
-        ax2.legend()
+        ax2.legend(loc="lower left")
+        ax2.text(0.985, 0.985, runs_label, transform=ax2.transAxes, va='top', ha='right', fontsize=9,
+                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.6", alpha=0.9))
         fig2.text((AX_LEFT + AX_W / 2) / FIG_W, 0.3 / FIG_H, description, ha="center", va="center")
 
     # --- Save or Show ---

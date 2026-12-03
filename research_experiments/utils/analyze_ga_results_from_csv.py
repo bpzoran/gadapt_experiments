@@ -60,13 +60,21 @@ def _ensure_dir(path):
     os.makedirs(path, exist_ok=True)
     return path
 
-def plot_lines(df, x_col, y_col, hue_col, title, xlabel, ylabel, outpath):
-    """Simple line chart with one figure, multiple lines by hue_col (e.g., compare_to)."""
+def runs_note(source: pd.DataFrame) -> str:
+    """The number of runs behind a chart, from the num_runs column of the experiments it summarizes (one value, or the range)."""
+    if source is None or "num_runs" not in source or source["num_runs"].dropna().empty:
+        return "Runs: n/a"
+    low, high = int(source["num_runs"].min()), int(source["num_runs"].max())
+    return f"Runs per function and strategy: {low}" if low == high else f"Runs per function and strategy: {low}\u2013{high}"
+
+
+def plot_lines(df, x_col, y_col, hue_col, title, xlabel, ylabel, outpath, runs=None):
+    """Simple line chart with one figure, multiple lines by hue_col (e.g., compare_to). `runs` is added under the title."""
     plt.figure()
     for key in sorted(df[hue_col].dropna().unique()):
         sub = df[df[hue_col] == key].sort_values(x_col)
         plt.plot(sub[x_col].astype(int), sub[y_col], marker='o', label=str(key))
-    plt.title(title)
+    plt.title(title + (f"\n{runs}" if runs else ""), fontsize=10)
     plt.xlabel(xlabel)
     plt.ylabel(ylabel)
     plt.legend()
@@ -125,7 +133,7 @@ def compute_pairwise(df):
             })
     return pd.DataFrame(rows)
 
-def save_standard_plots(std_agg, outdir):
+def save_standard_plots(std_agg, outdir, source=None):
     charts_dir = _ensure_dir(os.path.join(outdir, "charts_standard"))
     # Metrics to visualize
     metrics = [
@@ -142,9 +150,10 @@ def save_standard_plots(std_agg, outdir):
             fname = f"standard_{int(nvars)}vars_{metric.replace('%','pct').replace(' ','_')}.png"
             outpath = os.path.join(charts_dir, fname)
             plot_lines(sub_dim, x_col="saturation", y_col=metric, hue_col="compare_to",
-                       title=title, xlabel="Saturation (no-improvement generations)", ylabel=label, outpath=outpath)
+                       title=title, xlabel="Saturation (no-improvement generations)", ylabel=label, outpath=outpath,
+                       runs=runs_note(None if source is None else source[source["number_of_variables"] == nvars]))
 
-def save_custom_plots(cust_agg, outdir):
+def save_custom_plots(cust_agg, outdir, source=None):
     charts_dir = _ensure_dir(os.path.join(outdir, "charts_custom"))
     metrics = [
         ("adjusted_fitness_improvement_%", "AFI (%)"),
@@ -158,7 +167,8 @@ def save_custom_plots(cust_agg, outdir):
         fname = f"custom_{metric.replace('%','pct').replace(' ', '_')}.png"
         outpath = os.path.join(charts_dir, fname)
         plot_lines(cust_agg, x_col="saturation", y_col=metric, hue_col="compare_to",
-                   title=title, xlabel="Saturation (no-improvement generations)", ylabel=label, outpath=outpath)
+                   title=title, xlabel="Saturation (no-improvement generations)", ylabel=label, outpath=outpath,
+                   runs=runs_note(source))
 
 def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, friedman_result=None):
     try:
@@ -400,8 +410,9 @@ def generate_results(input_path: str, outdir: str):
     # Word report
     # Charts (no seaborn; one chart per figure)
     try:
-        save_standard_plots(std_agg, outdir)
-        save_custom_plots(cust_agg, outdir)
+        base_df = df["experiment"].str.replace(r"^(?:(?:shifted|rotated)\s+)+", "", case=False, regex=True)
+        save_standard_plots(std_agg, outdir, source=df[base_df.isin(standard_funcs)])
+        save_custom_plots(cust_agg, outdir, source=df[base_df.isin(custom_funcs)])
     except Exception as e:
         print("Warning: could not generate plots:", e, file=sys.stderr)
 
