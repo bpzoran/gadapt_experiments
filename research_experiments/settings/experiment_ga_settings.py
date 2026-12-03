@@ -662,7 +662,8 @@ class ExperimentGASettings:
     @property
     def scipy_de_config(self) -> str:
         """The configuration of SciPy DE: the name of a module of settings/scipy_de_configs, a path of a .py file, "none" (the common settings), or "auto" (the
-        default: the separable_functions configuration for separable functions, the common settings for the others)."""
+        default: the separable_functions configuration for separable functions, non_separable_functions for the non-separable
+        ones, the common settings for the others)."""
         return self._scipy_de_config
 
     @scipy_de_config.setter

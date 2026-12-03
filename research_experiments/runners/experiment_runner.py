@@ -89,10 +89,10 @@ def run_experiment(experiment: Callable) -> None:
                              "are rotated, none for the others). It replaces these two settings for CMA-ES only")
     parser.add_argument("--scipy_de_config", type=str,
                         help="Configuration of SciPy Differential Evolution: the name of a module of research_experiments/settings/"
-                             "scipy_de_configs (all_functions, separable_functions, rotated_functions), the path of a .py file that "
+                             "scipy_de_configs (all_functions, separable_functions, non_separable_functions, rotated_functions), the path of a .py file that "
                              "defines SCIPY_DE_PARAMETERS, none (the common --population_size and --scipy_de_strategy, "
-                             "mutation (0.5, 1), recombination 0.7), or auto (the default: separable_functions for the separable functions "
-                             "unless they are rotated, none for the others). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
+                             "mutation (0.5, 1), recombination 0.7), or auto (the default: separable_functions for the separable functions, "
+                             "non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated; none for the others). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
     parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
                         help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
                              "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "

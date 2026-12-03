@@ -10,8 +10,9 @@ Configurations of SciPy Differential Evolution. A configuration is a Python modu
 
 The run files (`run`, `run.ps1`) and the command line choose one, with `--scipy_de_config <name or path to a .py file>`.
 
-The default, `--scipy_de_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated) and no configuration
-to the others (see config_selection). Without a configuration (`--scipy_de_config none`) DE uses the common settings: a population of `--population_size` // number of
+The default, `--scipy_de_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated), the
+`non_separable_functions` configuration to Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (not rotated) and no
+configuration to the others (see config_selection). Without a configuration (`--scipy_de_config none`) DE uses the common settings: a population of `--population_size` // number of
 variables times the number of variables, `--scipy_de_strategy`, mutation (0.5, 1) and recombination 0.7. With a configuration, all of them
 are replaced for SciPy DE only; the other strategies keep using the common population size. A configuration does not name the functions to
 run: the functions are chosen by the run file (`USE_CASES`) or the command line (`--usecase`).
@@ -20,6 +21,7 @@ Available configurations (the names of the modules of this package):
 
     all_functions         optimized for the six scalable functions together, shifted (use cases 4 5 6 7 8 11)
     separable_functions   optimized for the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11)
+    non_separable_functions  optimized for the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6 (use cases 5 7 8 13 14)
     rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11)
 
 Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 13-16) were added after the parameters were optimized.
