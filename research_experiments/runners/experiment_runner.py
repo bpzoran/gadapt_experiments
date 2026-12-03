@@ -2,6 +2,7 @@ import argparse
 from typing import Callable
 
 from research_experiments.utils.exp_logging import init_logging, log_message_info
+from research_experiments.utils.run_description import RunDescription
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings, BUDGET_MODES, FUNCTION_TRANSFORMS
 from research_experiments.settings.config_selection import is_auto
 from research_experiments.settings.gadapt_configs import DEFAULT_GADAPT_CONFIG, load_gadapt_use_cases
@@ -181,8 +182,13 @@ def run_experiment(experiment: Callable) -> None:
 
     app_settings.backup_settings()
 
+    # the execution that creates the results folder also writes its description (experiment_description.txt); the use cases it runs
+    # call run_experiment again, and they find the folder already created
+    description = None
     if app_settings.csv_path is None:
         init_logging(log_to_file=app_settings.log_to_file, logging_dir=app_settings.base_output_dir or "")
+        description = RunDescription(given={("use_cases" if name == "usecase" else name) for name, value in vars(args).items() if value is not None}, use_case_source=use_case_source)
+        description.start()
 
     # the arguments are parsed again by the main() of every use case: the use cases are logged once
     message = (f"Use cases to run: {' '.join(str(u) for u in app_settings.use_cases)} (from {use_case_source})"
@@ -191,4 +197,15 @@ def run_experiment(experiment: Callable) -> None:
         _logged_use_cases[0] = message
         log_message_info(message)
 
-    experiment()
+    if description is None:
+        experiment()
+        return
+    try:
+        experiment()
+    except KeyboardInterrupt:
+        description.finish("interrupted")
+        raise
+    except BaseException as error:
+        description.finish(f"failed: {type(error).__name__}: {error}")
+        raise
+    description.finish("completed")

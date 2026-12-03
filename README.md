@@ -169,7 +169,7 @@ GeneticAlgorithmExperiments/
 │   │       ├── separable_functions.py
 │   │       ├── non_separable_functions.py
 │   │       └── rotated_functions.py
-│   └── utils/                       # Logging, CSV, plotting utilities
+│   └── utils/                       # Logging, CSV, plotting utilities, the run description (run_description.py)
 │       ├── exp_logging.py
 │       ├── csv_writter.py
 │       ├── parallel.py              # --workers: parallel execution of the runs
@@ -588,6 +588,7 @@ under `base_output_dir` (default: `results/`), so each run is fully self-contain
 ```
 results/
 └── <timestamp>/             # One run session
+    ├── experiment_description.txt   # What was run: command, functions, start/end time, all parameters
     ├── output/              # Reports and aggregated results
     │   ├── GA_comparison_AFI_REC_AUCC.docx
     │   ├── rel_improvements_*.csv
@@ -604,6 +605,12 @@ results/
     ├── log/                 # Timestamped log file
     └── plot/                # Convergence and fitness plots
 ```
+
+`experiment_description.txt` describes the execution: the command that started it, the functions (use cases) it ran, the start and end
+time with the duration, the status (`completed`, `failed` with the error, or `interrupted`), which algorithms were enabled, the configuration
+that `auto` chose for each function and algorithm, **every** parameter with its value and whether it was given on the command line or is a
+default, and the versions of Python and the libraries and the git commit of the code. It is written when the execution starts (end time: "not
+finished yet") and updated when it ends, so a failed or interrupted execution still has it.
 
 ### Convergence plots
 
