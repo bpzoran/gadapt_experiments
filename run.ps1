@@ -76,6 +76,14 @@ $CMAES_SIGMA_FRACTION = "0.3"   # CMA-ES: initial standard deviation, as a fract
 # separable_functions (population 143, sigma 0.1369: optimized for Sphere, Rastrigin and Styblinski-Tang), or the path of your own .py file
 # that defines CMAES_PARAMETERS. It replaces the population size and sigma for CMA-ES only. It does not choose the functions ($USE_CASES does).
 $CMAES_CONFIG = "auto"
+# Configurations of PyGAD with random and with adaptive mutation (research_experiments\settings\pygad_random_configs, pygad_adaptive_configs):
+# auto = the separable_functions configuration for the separable functions and the non_separable_functions configuration for Rosenbrock, Ackley,
+# Griewank, Schwefel 1.2 and Expanded Schaffer F6 (both not rotated), where the configuration exists, none for the others; none = the common $POP_SIZE,
+# $KEEP_ELITISM_PERCENTAGE, $PYGAD_PARENT_SELECTION and the mutation probabilities above; separable_functions / non_separable_functions / rotated_functions
+# (rotated: for --function_transform shifted_rotated), or the path of your own .py file that defines PYGAD_PARAMETERS. It replaces the population size,
+# elitism, parents, parent selection, crossover and mutation probability for that PyGAD strategy only. It does not choose the functions.
+$PYGAD_RANDOM_CONFIG = "auto"
+$PYGAD_ADAPTIVE_CONFIG = "auto"
 $NORMAL_DISTRIBUTION_MUTATION_MIN_STD_DEV_DECAY_GENERATIONS = ""   # GAdapt: empty = off (constant lower bound of the Gaussian mutation step). A number of generations enables the decay, e.g. 2.5
 
 Write-Host "Starting Experiment with $NUM_RUNS runs..."
@@ -133,6 +141,8 @@ try {
         --scipy_de_config $SCIPY_DE_CONFIG `
         --cmaes_sigma_fraction $CMAES_SIGMA_FRACTION `
         --cmaes_config $CMAES_CONFIG `
+        --pygad_random_config $PYGAD_RANDOM_CONFIG `
+        --pygad_adaptive_config $PYGAD_ADAPTIVE_CONFIG `
         --gadapt_config $GADAPT_CONFIG `
         @optionalArguments `
         @args
@@ -186,6 +196,7 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --plot_band (default: "ci")
    --pygad_parent_selection (default: "roulette_wheel"; or a PyGAD type: sss, rws, sus, rank, random, tournament)
    --scipy_de_strategy (default: "best1exp")
+   --pygad_random_config, --pygad_adaptive_config (default: "auto"; or none = the common settings, separable_functions, non_separable_functions, rotated_functions, or the path of a .py file that defines PYGAD_PARAMETERS)
    --scipy_de_config (default: "none" = the common settings; or all_functions, separable_functions, non_separable_functions, rotated_functions, or the path of a .py file that defines SCIPY_DE_PARAMETERS)
    --csv_path (default: None)
    --base_output_dir (default: None, the current directory)

@@ -1,0 +1,30 @@
+"""
+Configurations of PyGAD with RANDOM mutation. A configuration is a Python module in this package (or any .py file) that defines
+`PYGAD_PARAMETERS`, a dict with the optimized parameters (see pygad_config_loader for the list). The run files (`run`, `run.ps1`) and
+the command line choose one, with `--pygad_random_config <name or path to a .py file>`.
+
+The default, `--pygad_random_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated), the
+`non_separable_functions` configuration to Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (not rotated), if the
+configuration exists, and the common settings to the others (see config_selection). A configuration replaces the population size, the
+elitism, the parents, the parent selection, the crossover and the mutation probability for PyGAD with random mutation only. A configuration does
+not name the functions to run: the functions are chosen by the run file (`USE_CASES`) or the command line (`--usecase`).
+
+Available configurations (the names of the modules of this package): see the table in the README.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from research_experiments.settings import pygad_config_loader as loader
+
+KIND = "random"
+
+
+def available_pygad_random_configs() -> list[str]:
+    """The names of the configurations that are part of the project."""
+    return loader.available_configs(__path__)
+
+
+def load_pygad_random_config(name_or_path: str) -> dict[str, Any] | None:
+    """The PyGAD parameters of the configuration, checked; None for 'none' (the common settings are used)."""
+    return loader.load_pygad_config(name_or_path, KIND, __name__, __path__)

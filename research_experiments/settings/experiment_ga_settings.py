@@ -61,6 +61,8 @@ class ExperimentGASettings:
         gadapt_config: str = "auto",
         cmaes_config: str = "auto",
         scipy_de_config: str = "auto",
+        pygad_random_config: str = "auto",
+        pygad_adaptive_config: str = "auto",
         log_to_file: bool = True,
         plot_stat = "mean",
         plot_band = "ci",
@@ -116,6 +118,8 @@ class ExperimentGASettings:
         self._gadapt_config_ = None
         self._cmaes_config_ = None
         self._scipy_de_config_ = None
+        self._pygad_random_config_ = None
+        self._pygad_adaptive_config_ = None
 
         self._population_size = population_size
         self._percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
@@ -160,6 +164,8 @@ class ExperimentGASettings:
         self.gadapt_config = gadapt_config
         self.cmaes_config = cmaes_config
         self.scipy_de_config = scipy_de_config
+        self.pygad_random_config = pygad_random_config
+        self.pygad_adaptive_config = pygad_adaptive_config
         self.backup_settings()
 
         self._initialized = True
@@ -208,6 +214,8 @@ class ExperimentGASettings:
         self._gadapt_config_ = self.gadapt_config
         self._cmaes_config_ = self.cmaes_config
         self._scipy_de_config_ = self.scipy_de_config
+        self._pygad_random_config_ = self.pygad_random_config
+        self._pygad_adaptive_config_ = self.pygad_adaptive_config
 
     def restore_settings(self):
         self.population_size = self._population_size_
@@ -253,6 +261,8 @@ class ExperimentGASettings:
         self.gadapt_config = self._gadapt_config_
         self.cmaes_config = self._cmaes_config_
         self.scipy_de_config = self._scipy_de_config_
+        self.pygad_random_config = self._pygad_random_config_
+        self.pygad_adaptive_config = self._pygad_adaptive_config_
 
     @property
     def population_size(self) -> int:
@@ -673,6 +683,31 @@ class ExperimentGASettings:
         self._scipy_de_config = str(value).strip()
 
     @property
+    def pygad_random_config(self) -> str:
+        """The configuration of PyGAD with random mutation: the name of a module of settings/pygad_random_configs, a path of a .py file, "none"
+        (the common settings), or "auto" (the default: the separable_functions configuration for separable functions, non_separable_functions
+        for the non-separable ones, if they exist; the common settings for the others)."""
+        return self._pygad_random_config
+
+    @pygad_random_config.setter
+    def pygad_random_config(self, value: str):
+        if value is None or not str(value).strip():
+            value = "auto"
+        self._pygad_random_config = str(value).strip()
+
+    @property
+    def pygad_adaptive_config(self) -> str:
+        """The configuration of PyGAD with adaptive mutation: the name of a module of settings/pygad_adaptive_configs, a path of a .py file,
+        "none" (the common settings), or "auto" (the default; see pygad_random_config)."""
+        return self._pygad_adaptive_config
+
+    @pygad_adaptive_config.setter
+    def pygad_adaptive_config(self, value: str):
+        if value is None or not str(value).strip():
+            value = "auto"
+        self._pygad_adaptive_config = str(value).strip()
+
+    @property
     def function_transform(self) -> str:
         """"none", "shifted", "rotated" or "shifted_rotated": the transformation applied to the scalable benchmark functions."""
         return self._function_transform
@@ -748,6 +783,8 @@ class ExperimentGASettings:
             f"gadapt_config={self.gadapt_config}, "
             f"cmaes_config={self.cmaes_config}, "
             f"scipy_de_config={self.scipy_de_config}, "
+            f"pygad_random_config={self.pygad_random_config}, "
+            f"pygad_adaptive_config={self.pygad_adaptive_config}, "
             f"workers={self.workers}"
             f")"
         )

@@ -29,6 +29,9 @@ from research_experiments.settings.experiment_ga_settings import ExperimentGASet
 from research_experiments.settings.cmaes_configs import available_cmaes_configs
 from research_experiments.settings.config_selection import resolve_config
 from research_experiments.settings.gadapt_configs import available_gadapt_configs, load_gadapt_config
+from research_experiments.settings.pygad_adaptive_configs import available_pygad_adaptive_configs, load_pygad_adaptive_config
+from research_experiments.settings.pygad_config_loader import pygad_options
+from research_experiments.settings.pygad_random_configs import available_pygad_random_configs, load_pygad_random_config
 from research_experiments.settings.scipy_de_configs import available_scipy_de_configs
 from research_experiments.utils.experiment_utils import transform_function_string, get_fitness_range, summarize_ga, \
     number_of_generations_for_performance_check
@@ -181,7 +184,12 @@ class Experiment:
         parameters.update(options)
         return GA(cost_function=self.f, **parameters)
 
-    def _create_pygad(self, budget: Optional[int], parent_selection_type, **options):
+    def _create_pygad(self, budget: Optional[int], parent_selection_type, pygad_parameters: Optional[dict] = None,
+                      mutation_kind: str = "random", **options):
+        """
+        PyGAD with the common settings, or with the parameters of a PyGAD configuration (settings/pygad_*_configs), which replace the
+        population size, elitism, parents, parent selection, crossover and mutation probability of this strategy only.
+        """
         if budget is None:
             # the stagnation rule of the strategy; the generation cap is applied by the runner
             termination = dict(num_generations=1000, stop_criteria=f"saturate_{self.app_settings.saturation_criteria}")
@@ -189,18 +197,25 @@ class Experiment:
             # no stagnation rule, and a generation count that never limits the run: the runner stops it from the
             # on_generation callback, when the next generation could exceed the budget
             termination = dict(num_generations=budget, stop_criteria=None)
-        return pygad.GA(num_parents_mating=round((self.app_settings.keep_elitism_percentage / 100) * self.app_settings.population_size),
-                        parent_selection_type=parent_selection_type,
-                        sol_per_pop=self.app_settings.population_size,
-                        num_genes=len(self._args_bounds),
-                        gene_type=float,
-                        gene_space=self._args_bounds,
-                        fitness_func=self.fitness_func,
-                        suppress_warnings=True,
-                        keep_elitism=round((self.app_settings.keep_elitism_percentage / 100) * self.app_settings.population_size),
-                        crossover_type=blend_crossover_pygad,
-                        **termination,
-                        **options)
+        common = dict(num_parents_mating=round((self.app_settings.keep_elitism_percentage / 100) * self.app_settings.population_size),
+                      parent_selection_type=parent_selection_type,
+                      sol_per_pop=self.app_settings.population_size,
+                      keep_elitism=round((self.app_settings.keep_elitism_percentage / 100) * self.app_settings.population_size),
+                      crossover_type=blend_crossover_pygad)
+        if pygad_parameters is not None:
+            common.update(pygad_options(pygad_parameters, mutation_kind, blend_crossover_pygad, get_pygad_parent_selection))
+            options.pop("mutation_probability", None)  # the configuration sets it
+        ga = pygad.GA(num_genes=len(self._args_bounds),
+                      gene_type=float,
+                      gene_space=self._args_bounds,
+                      fitness_func=self.fitness_func,
+                      suppress_warnings=True,
+                      **common,
+                      **termination,
+                      **options)
+        if pygad_parameters is not None and pygad_parameters["crossover_type"] == "blend":
+            ga.blend_alpha = float(pygad_parameters["blend_alpha"])  # read by the blending crossover of the experiments
+        return ga
 
     def _execute_single_experiment(self):
         result_list = []
@@ -219,6 +234,8 @@ class Experiment:
         gadapt_config, gadapt_why = resolve_config(app_settings.gadapt_config, "gadapt", available_gadapt_configs(), function_name, self._effective_transform)
         cmaes_config, _ = resolve_config(app_settings.cmaes_config, "cmaes", available_cmaes_configs(), function_name, self._effective_transform)
         scipy_de_config, _ = resolve_config(app_settings.scipy_de_config, "scipy_de", available_scipy_de_configs(), function_name, self._effective_transform)
+        pygad_random_config, random_why = resolve_config(app_settings.pygad_random_config, "pygad_random", available_pygad_random_configs(), function_name, self._effective_transform)
+        pygad_adaptive_config, adaptive_why = resolve_config(app_settings.pygad_adaptive_config, "pygad_adaptive", available_pygad_adaptive_configs(), function_name, self._effective_transform)
         pygad_parent_selection_type = get_pygad_parent_selection(self.app_settings.pygad_parent_selection)
 
         # the optimization of each enabled strategy: (name, unit of its length, function that runs it)
@@ -246,8 +263,14 @@ class Experiment:
         if self.app_settings.pygad_random_mutation_enabled:
             ##### PyGAD OPTIMIZATION WITH RANDOM MUTATION ###############
             # Define min, max values, and steps for each parameter
+            pygad_random_parameters = load_pygad_random_config(pygad_random_config)
+            if pygad_random_parameters is not None:
+                log_message_info(f"PyGAD random mutation uses the configuration '{pygad_random_config}' ({random_why}): "
+                                 + ", ".join(f"{k}={v!r}" for k, v in pygad_random_parameters.items()))
+
             def get_random_mutation_ga_instance():
-                return self._create_pygad(budget, pygad_parent_selection_type,
+                return self._create_pygad(budget, pygad_parent_selection_type, pygad_parameters=pygad_random_parameters,
+                                          mutation_kind="random",
                                           mutation_type="random",
                                           mutation_probability=self.app_settings.pygad_random_mutation_probability)
             strategies.append(("random mutation", "generations", lambda records, name: execute_pygad_experiment(
@@ -291,8 +314,14 @@ class Experiment:
                 ga, name, result_list, run_records=records, budget=budget)))
         if self.app_settings.pygad_adaptive_mutation_enabled:
             ##### PYGAD OPTIMIZATION WITH ADAPTIVE MUTATION ###############
+            pygad_adaptive_parameters = load_pygad_adaptive_config(pygad_adaptive_config)
+            if pygad_adaptive_parameters is not None:
+                log_message_info(f"PyGAD adaptive mutation uses the configuration '{pygad_adaptive_config}' ({adaptive_why}): "
+                                 + ", ".join(f"{k}={v!r}" for k, v in pygad_adaptive_parameters.items()))
+
             def get_adaptive_mutation_ga_instance():
-                return self._create_pygad(budget, pygad_parent_selection_type,
+                return self._create_pygad(budget, pygad_parent_selection_type, pygad_parameters=pygad_adaptive_parameters,
+                                          mutation_kind="adaptive",
                                           # probability of mutating a decision variable: for low-quality, and for high-quality solutions
                                           mutation_probability=list(self.app_settings.pygad_adaptive_mutation_probabilities),
                                           mutation_type="adaptive")

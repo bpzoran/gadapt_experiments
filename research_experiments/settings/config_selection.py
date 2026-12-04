@@ -1,15 +1,15 @@
 """
 Which configuration an algorithm uses for a function.
 
-The settings --gadapt_config, --cmaes_config and --scipy_de_config name a configuration, or "auto" (the default). With "auto" the
+The settings --gadapt_config, --cmaes_config, --scipy_de_config, --pygad_random_config and --pygad_adaptive_config name a configuration, or "auto" (the default). With "auto" the
 configuration is chosen for every function separately: a SEPARABLE function (Sphere, Rastrigin, Styblinski-Tang, High-Conditioned
 Elliptic, Levy) that is not rotated runs with the `separable_functions` configuration of the algorithm, if the algorithm has one; every
 other function runs with the algorithm's usual configuration (DEFAULT_CONFIGS). A configuration named explicitly (a module name or the
 path of a .py file) is used for all the functions, as before.
 
 The non-separable scalable functions (Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6) that are not rotated run the same way
-with the `non_separable_functions` configuration of the algorithm, if it has one (only SciPy DE has one: for GAdapt and CMA-ES the tuning
-found nothing better than the usual configuration).
+with the `non_separable_functions` configuration of the algorithm, if it has one (SciPy DE and PyGAD may have one: for GAdapt and CMA-ES the
+tuning found nothing better than the usual configuration).
 
 A function is separable only while its variables are not mixed: with function_transform rotated or shifted_rotated the functions are not
 separable any more, so they do not get the separable configurations; the rotated functions do not get the non_separable_functions
@@ -35,7 +35,7 @@ NON_SEPARABLE_FUNCTIONS = frozenset({
 SEPARABLE_TRANSFORMS = frozenset({"none", "shifted"})
 
 # the configuration of each algorithm that "auto" gives to the functions that are not separable (or that are rotated)
-DEFAULT_CONFIGS = {"gadapt": "all_functions", "cmaes": "none", "scipy_de": "none"}
+DEFAULT_CONFIGS = {"gadapt": "all_functions", "cmaes": "none", "scipy_de": "none", "pygad_random": "none", "pygad_adaptive": "none"}
 
 
 def is_auto(setting: str | None) -> bool:

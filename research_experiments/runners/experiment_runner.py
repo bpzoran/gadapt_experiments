@@ -94,6 +94,17 @@ def run_experiment(experiment: Callable) -> None:
                              "defines SCIPY_DE_PARAMETERS, none (the common --population_size and --scipy_de_strategy, "
                              "mutation (0.5, 1), recombination 0.7), or auto (the default: separable_functions for the separable functions, "
                              "non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated; none for the others). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
+    parser.add_argument("--pygad_random_config", type=str,
+                        help="Configuration of PyGAD with random mutation: the name of a module of research_experiments/settings/"
+                             "pygad_random_configs, the path of a .py file that defines PYGAD_PARAMETERS, none (the common settings: "
+                             "--population_size, --keep_elitism_percentage, --pygad_parent_selection, --pygad_random_mutation_probability), or auto "
+                             "(the default: separable_functions for the separable functions and non_separable_functions for Rosenbrock, "
+                             "Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated, where the configuration exists; "
+                             "none for the others)")
+    parser.add_argument("--pygad_adaptive_config", type=str,
+                        help="Configuration of PyGAD with adaptive mutation: the name of a module of research_experiments/settings/"
+                             "pygad_adaptive_configs, the path of a .py file that defines PYGAD_PARAMETERS, none (the common settings, with "
+                             "--pygad_adaptive_mutation_probabilities), or auto (the default, as --pygad_random_config)")
     parser.add_argument("--budget_mode", type=str, choices=BUDGET_MODES,
                         help="Termination: generations (stagnation rule + generation cap, default), evaluations_per_variable "
                              "(B = evaluations_per_variable x variables) or fixed_evaluations (B = max_evaluations). "
@@ -128,6 +139,8 @@ def run_experiment(experiment: Callable) -> None:
     if args.gadapt_config is not None: app_settings.gadapt_config = args.gadapt_config
     if args.cmaes_config is not None: app_settings.cmaes_config = args.cmaes_config
     if args.scipy_de_config is not None: app_settings.scipy_de_config = args.scipy_de_config
+    if args.pygad_random_config is not None: app_settings.pygad_random_config = args.pygad_random_config
+    if args.pygad_adaptive_config is not None: app_settings.pygad_adaptive_config = args.pygad_adaptive_config
     if args.function_transform is not None: app_settings.function_transform = args.function_transform
     if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start
     

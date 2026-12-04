@@ -164,8 +164,17 @@ GeneticAlgorithmExperiments/
 │   │   │   └── rotated_functions.py
 │   │   ├── cmaes_configs/           # --cmaes_config: population size and sigma of CMA-ES
 │   │   │   └── separable_functions.py
-│   │   └── scipy_de_configs/        # --scipy_de_config: population, strategy, mutation and recombination of SciPy DE
-│   │       ├── all_functions.py
+│   │   ├── scipy_de_configs/        # --scipy_de_config: population, strategy, mutation and recombination of SciPy DE
+│   │   │   ├── all_functions.py
+│   │   │   ├── separable_functions.py
+│   │   │   ├── non_separable_functions.py
+│   │   │   └── rotated_functions.py
+│   │   ├── pygad_config_loader.py   # loading and checking of the PyGAD configurations
+│   │   ├── pygad_random_configs/    # --pygad_random_config: population, elite, selection, crossover and mutation probability of PyGAD (random mutation)
+│   │   │   ├── separable_functions.py
+│   │   │   ├── non_separable_functions.py
+│   │   │   └── rotated_functions.py
+│   │   └── pygad_adaptive_configs/  # --pygad_adaptive_config: the same for PyGAD with adaptive mutation
 │   │       ├── separable_functions.py
 │   │       ├── non_separable_functions.py
 │   │       └── rotated_functions.py
@@ -369,14 +378,14 @@ The parameters of GAdapt with diversity mutation are not set in the code but in 
 for (`USE_CASES`). If the run file (`USE_CASES`) or the command line (`--usecase`) names functions, those run instead, so any
 configuration can be combined with any functions.
 
-**Automatic choice per function (`auto`, the default of all three algorithms).** The settings `--gadapt_config`, `--cmaes_config` and
-`--scipy_de_config` default to `auto`: every function gets its own configuration. A **separable** function - Sphere, Rastrigin,
+**Automatic choice per function (`auto`, the default of all five algorithms).** The settings `--gadapt_config`, `--cmaes_config` and
+`--scipy_de_config`, `--pygad_random_config` and `--pygad_adaptive_config` default to `auto`: every function gets its own configuration. A **separable** function - Sphere, Rastrigin,
 Styblinski-Tang, High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16) - runs with the `separable_functions` configuration of the
-algorithm, if the algorithm has one (GAdapt, CMA-ES and SciPy DE all have one). A **non-separable** function - Rosenbrock, Ackley, Griewank,
+algorithm, if the algorithm has one (all five have one). A **non-separable** function - Rosenbrock, Ackley, Griewank,
 Schwefel 1.2 and Expanded Schaffer F6 (use cases 5 7 8 13 14) - runs with the `non_separable_functions` configuration, if the algorithm has
-one: only SciPy DE has one (the tuning of GAdapt and CMA-ES for these functions found nothing better than their usual configuration, see
-below). Every other function runs with the usual configuration of the algorithm: `all_functions` for GAdapt, the common settings (`none`)
-for CMA-ES and SciPy DE. A rotated function (`--function_transform
+one: SciPy DE and the two PyGAD strategies have one (the tuning of GAdapt and CMA-ES for these functions found nothing better than their usual
+configuration, see below). Every other function runs with the usual configuration of the algorithm: `all_functions` for GAdapt, the common settings (`none`)
+for CMA-ES, SciPy DE and PyGAD. A rotated function (`--function_transform
 rotated` or `shifted_rotated`) is not separable any more, so it gets the usual configuration, not the separable or non-separable one
 (those were tuned for shifted functions). A configuration named
 explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions, as before. The configuration chosen is logged
@@ -421,7 +430,7 @@ docstring of each file says how its parameters were found and what they were val
 (`--gadapt_config my_config.py`).
 
 The configuration replaces the common `--population_size`, `--keep_elitism_percentage` and `--percentage_of_mutation_*` settings for
-GAdapt with diversity mutation only; PyGAD, SciPy DE and CMA-ES keep using the common settings (so GAdapt's population is not the same
+GAdapt with diversity mutation only; PyGAD, SciPy DE and CMA-ES keep using the common settings (or their own configurations) (so GAdapt's population is not the same
 as theirs). The configuration in use is logged at the start of every GAdapt diversity-mutation experiment. The parameters were optimized for
 the shifted functions with 50 variables and 800 evaluations per variable; for other settings they are untested. On rotated functions the
 columnar-diversity operator of `separable_functions` no longer helps (the rotated functions are not separable). The three
@@ -478,6 +487,42 @@ rotated ones: they differ mainly in the recombination probability (0.056 against
       --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
 ```
 
+### PyGAD configurations
+
+Without a configuration (`--pygad_random_config none`, `--pygad_adaptive_config none`) PyGAD uses the common settings: `--population_size` (64),
+`--keep_elitism_percentage` (50 %, which is also the number of parents), `--pygad_parent_selection`, the blending crossover (alpha 0.5), and
+`--pygad_random_mutation_probability` (0.1) or `--pygad_adaptive_mutation_probabilities` (0.6 0.1). A configuration replaces all of them for
+that PyGAD strategy only (random and adaptive mutation have separate configurations, because they were tuned separately): `population_size`,
+`keep_elitism_percentage` (the elite that is kept unchanged), `parents_percentage` (the mating pool, a separate value here), `parent_selection`,
+`crossover_type` (`blend` or a PyGAD one), `blend_alpha`, and the mutation probability (`mutation_probability`, or
+`mutation_probability_low_quality` and `mutation_probability_high_quality` for adaptive mutation). The mutation operator is not changed: a mutated
+gene is still replaced by a uniform random value within its bounds, only the probability was tuned. The configuration in use is logged when
+the strategy starts.
+
+| Configuration | Optimized for | Mutation | Fresh-seed mean log10 gap: common settings -> tuned |
+|---------------|---------------|----------|------|
+| `separable_functions` | Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy, shifted (use cases 4 6 11 15 16) | random | +2.62 -> -6.10 (population 60, elite 63 %, parents 47 %, mutation probability 0.0027) |
+| | | adaptive | +2.88 -> -2.41 (population 61, elite 75 %, parents 35 %, probabilities 0.052 / 0.0025) |
+| `non_separable_functions` | Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6, shifted (use cases 5 7 8 13 14) | random | +1.67 -> -2.26 (population 58, elite 71 %, parents 40 %, mutation probability 0.0030) |
+| | | adaptive | +1.77 -> -0.74 (population 62, elite 65 %, parents 39 %, probabilities 0.030 / 0.0020) |
+| `rotated_functions` | the ten scalable functions, shifted and rotated | random | +2.41 -> -0.53 (population 80, elite 67 %, parents 56 %, mutation probability 0.0021) |
+| | | adaptive | +2.55 -> +0.74 (population 98, elite 58 %, parents 55 %, probabilities 0.24 / 0.0025) |
+
+All were found with 250 trials for 50 variables and 800 evaluations per variable, and validated on fresh seeds with 20 runs per function (the best
+of the top 3; the Wilcoxon p is the smallest the number of functions allows, 0.0625 for five functions, 0.002 for ten, where every function improved).
+The tuned PyGAD is far better than PyGAD with the common settings, but the gain is mostly a much lower mutation probability: the common 0.1 replaces
+five of the fifty genes of every offspring by random values. With the tuned settings PyGAD with random mutation is about as good as tuned GAdapt on
+the separable functions (-6.1 against -6.3 to -6.6; GAdapt is better on Rastrigin) and the non-separable ones (-2.3 against -2.0), and PyGAD with adaptive
+mutation is worse than both. Expanded Schaffer F6, Rastrigin and (rotated) Schwefel 1.2 and High-Conditioned Elliptic stay far from the optimum.
+`rotated_functions` is not chosen by `auto` (rotated functions use the common settings unless the configuration is named: `--pygad_random_config
+rotated_functions`). Your own configuration is a `.py` file that defines `PYGAD_PARAMETERS = dict(...)` with the parameters above
+(`--pygad_random_config my_config.py`); a missing or unknown parameter is an error.
+
+```bash
+./run --pygad_random_config rotated_functions --pygad_adaptive_config rotated_functions --function_transform shifted_rotated \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 800 --variable_numbers 50
+```
+
 ### Booleans
 
 Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
@@ -503,6 +548,8 @@ Accepts `true`/`false`, `yes`/`no`, `1`/`0`.
 | `--gadapt_config` | `"auto"` | Configuration of GAdapt with diversity mutation: `auto` (`separable_functions` for the separable functions that are not rotated, `all_functions` for the others), `all_functions`, `separable_functions`, `rotated_functions` or the path of a `.py` file (see [GAdapt configurations](#gadapt-configurations)) |
 | `--cmaes_config` | `"auto"` | Configuration of CMA-ES: `auto` (`separable_functions` for the separable functions that are not rotated, `none` for the others), `none` (the common `--population_size` and `--cmaes_sigma_fraction`), `separable_functions` or the path of a `.py` file (see [CMA-ES configurations](#cma-es-configurations)) |
 | `--scipy_de_config` | `"auto"` | Configuration of SciPy DE: `auto` (`separable_functions` for the separable functions and `non_separable_functions` for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, when they are not rotated; `none` for the others), `none` (the common `--population_size` and `--scipy_de_strategy`, mutation (0.5, 1), recombination 0.7), `all_functions`, `separable_functions`, `non_separable_functions`, `rotated_functions` or the path of a `.py` file (see [SciPy DE configurations](#scipy-de-configurations)) |
+| `--pygad_random_config` | `"auto"` | Configuration of PyGAD with random mutation: `auto` (`separable_functions` for the separable functions and `non_separable_functions` for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, when they are not rotated; `none` for the others), `none` (the common settings), `separable_functions`, `non_separable_functions`, `rotated_functions` or the path of a `.py` file (see [PyGAD configurations](#pygad-configurations)) |
+| `--pygad_adaptive_config` | `"auto"` | The same for PyGAD with adaptive mutation |
 | `--budget_mode` | `"generations"` | Termination of every strategy: `generations` (stagnation rule `saturation_criteria` + generation cap `number_of_generations`), `evaluations_per_variable` (budget B = `evaluations_per_variable` x number of variables) or `fixed_evaluations` (B = `max_evaluations`). See *Evaluation-budget modes* below |
 | `--plot_stat` | `"mean"` | Statistic to plot |
 | `--plot_band` | `"ci"` | Plot band type |

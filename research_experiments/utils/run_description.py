@@ -23,6 +23,8 @@ from research_experiments.settings.cmaes_configs import available_cmaes_configs
 from research_experiments.settings.config_selection import resolve_config
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.settings.gadapt_configs import available_gadapt_configs
+from research_experiments.settings.pygad_adaptive_configs import available_pygad_adaptive_configs
+from research_experiments.settings.pygad_random_configs import available_pygad_random_configs
 from research_experiments.settings.scipy_de_configs import available_scipy_de_configs
 
 DESCRIPTION_FILE_NAME = "experiment_description.txt"
@@ -114,6 +116,10 @@ def _configurations(settings: ExperimentGASettings, use_cases: list[dict]) -> li
         algorithms.append(("CMA-ES", "cmaes", settings.cmaes_config, available_cmaes_configs()))
     if settings.scipy_de_enabled:
         algorithms.append(("SciPy DE", "scipy_de", settings.scipy_de_config, available_scipy_de_configs()))
+    if settings.pygad_random_mutation_enabled:
+        algorithms.append(("PyGAD random", "pygad_random", settings.pygad_random_config, available_pygad_random_configs()))
+    if settings.pygad_adaptive_mutation_enabled:
+        algorithms.append(("PyGAD adaptive", "pygad_adaptive", settings.pygad_adaptive_config, available_pygad_adaptive_configs()))
     lines = []
     for use_case in use_cases:
         function = use_case["function"]
@@ -157,7 +163,7 @@ def build_description(started: datetime.datetime, ended: datetime.datetime | Non
                            ("SciPy differential evolution", settings.scipy_de_enabled),
                            ("CMA-ES", settings.cmaes_enabled)):
         out.append(f"  {label:<32} {'enabled' if enabled else 'disabled'}")
-    out += ["", "CONFIGURATION USED PER FUNCTION (the settings gadapt_config, cmaes_config, scipy_de_config; 'auto' chooses per function)",
+    out += ["", "CONFIGURATION USED PER FUNCTION (the settings gadapt_config, cmaes_config, scipy_de_config, pygad_*_config; 'auto' chooses per function)",
             "-" * 100] + _configurations(settings, use_cases)
     out += ["", "PARAMETERS (all settings; source: given on the command line, or the default of the program)",
             "-" * 86]
