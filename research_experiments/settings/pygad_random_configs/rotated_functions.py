@@ -21,7 +21,7 @@ for shifted and rotated functions with 50 variables and a budget of 800 evaluati
 The mutation probability is much lower than the common one: replacing a gene by a random value in its whole range destroys an offspring, so
 only a few genes may be replaced. The elite is larger (67 % against 50 %) and the mating pool larger (56 % against 50 %) than the common ones. The mutation operator itself (replacement
 by a uniform random value) is the one of the experiments; only its probability was tuned.
-Not selected by `auto` (rotated functions use the common settings unless this configuration is named: --pygad_random_config rotated_functions).
+With `--pygad_random_config auto` (the default) the rotated functions get this configuration.
 Not validated for other numbers of variables, other budgets or other transforms. The population (80) differs from the common one
 (--population_size, 64), so PyGAD does not share its population size with the other strategies.
 """

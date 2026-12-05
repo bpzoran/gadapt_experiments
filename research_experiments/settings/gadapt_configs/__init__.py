@@ -7,14 +7,17 @@ A configuration may also define `USE_CASES`, the list of use cases (functions) t
 functions that run when the run file (`USE_CASES`) or the command line (`--usecase`) does not say which ones to run; the run file and the
 command line always override them. Without `USE_CASES` in the configuration (and in the run file) all the use cases run.
 
-The default, `--gadapt_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated) and `all_functions`
-to the others (see config_selection).
+The default, `--gadapt_config auto`, gives the `separable_functions` configuration to the separable functions and
+`non_separable_functions` to the non-separable ones (not rotated), `rotated_functions` to the rotated functions and `all_functions` to the
+others (see config_selection).
 
 Available configurations (the names of the modules of this package):
 
     all_functions         optimized for all ten scalable benchmark functions together (use cases 4 5 6 7 8 11 13 14 15 16), shifted
     separable_functions   optimized for the five separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy
                           (use cases 4 6 11 15 16), shifted
+    non_separable_functions  for the five non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6
+                          (use cases 5 7 8 13 14), shifted; the parameters of all_functions, see the file
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
 
 Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error); the options of FIXED_OPTIONS and

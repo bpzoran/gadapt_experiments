@@ -2,6 +2,7 @@
 SciPy Differential Evolution optimized for the SHIFTED AND ROTATED benchmark functions, all six scalable ones: Sphere, Rosenbrock, Rastrigin,
 Ackley, Griewank and Styblinski-Tang (use with --function_transform shifted_rotated). Schwefel 1.2, Expanded Schaffer F6, High-Conditioned
 Elliptic and Levy (use cases 13-16) were added to the experiment afterwards and are not part of this optimization.
+With `--scipy_de_config auto` (the default) every rotated function, those four included, gets this configuration.
 
 Found by gadapt_hyperparameter_optimization (study scipy-de-all-functions-50d-shifted-rotated: one score for the six functions, 250 trials,
 scipy 1.17.1; popsize, strategy, the mutation range and recombination were tuned), for 50 variables and a budget of 800 evaluations per

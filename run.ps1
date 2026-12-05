@@ -47,11 +47,13 @@ $GADAPT_RANDOM_MUTATION_ENABLED = "false"
 
 # --- GAdapt configuration and functions ---
 # Configuration of GAdapt with diversity mutation (research_experiments\settings\gadapt_configs): all_functions (optimized for the
-# ten scalable functions together), separable_functions (optimized for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy) or rotated_functions
+# ten scalable functions together), separable_functions (optimized for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy), non_separable_functions
+# (Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6) or rotated_functions
 # (optimized for the shifted and rotated functions, --function_transform shifted_rotated), or the path of
 # your own .py file that defines GADAPT_PARAMETERS (and, optionally, USE_CASES), or auto: every function gets its own configuration,
 # the separable ones (Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy, unless --function_transform rotates them) separable_functions,
-# the others all_functions (the tuning of GAdapt for the non-separable functions found nothing better). CMAES_CONFIG and SCIPY_DE_CONFIG below accept auto too (separable_functions for the separable functions, none for the others; SciPy DE: non_separable_functions for the non-separable ones).
+# the non-separable ones (Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6) non_separable_functions,
+# the rotated functions (--function_transform rotated or shifted_rotated) rotated_functions, the others all_functions. CMAES_CONFIG and SCIPY_DE_CONFIG below accept auto too (separable_functions for the separable functions, none for the others; SciPy DE: non_separable_functions for the non-separable ones, rotated_functions for the rotated ones).
 $GADAPT_CONFIG = "auto"
 # Use cases (functions) to run. Empty = the functions of the GAdapt configuration (all_functions and rotated_functions: 4 5 6 7 8 11 13 14 15 16,
 # separable_functions: 4 6 11 15 16; all of them if the configuration names none). Set here, or with --usecase, they override the configuration.
@@ -65,7 +67,7 @@ $PYGAD_RANDOM_MUTATION_PROBABILITY = "0.1"
 $PYGAD_ADAPTIVE_MUTATION_PROBABILITIES = @("0.6", "0.1")   # for low-quality and for high-quality solutions
 $SCIPY_DE_STRATEGY = "best1exp"
 # Configuration of SciPy DE (research_experiments\settings\scipy_de_configs): auto = separable_functions for the separable functions, non_separable_functions for
-# Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, none for the others; none = the common $POP_SIZE, $SCIPY_DE_STRATEGY and the fixed
+# Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, rotated_functions for the rotated functions, none for the others; none = the common $POP_SIZE, $SCIPY_DE_STRATEGY and the fixed
 # mutation (0.5, 1) and recombination 0.7, or all_functions / separable_functions / non_separable_functions / rotated_functions (optimized for the shifted functions, for
 # Sphere, Rastrigin and Styblinski-Tang, for the non-separable functions, and for the shifted and rotated functions), or the path of your own .py file that defines
 # SCIPY_DE_PARAMETERS. It replaces the population size, strategy, mutation and recombination for SciPy DE only. It does not choose the functions.
@@ -78,7 +80,7 @@ $CMAES_SIGMA_FRACTION = "0.3"   # CMA-ES: initial standard deviation, as a fract
 $CMAES_CONFIG = "auto"
 # Configurations of PyGAD with random and with adaptive mutation (research_experiments\settings\pygad_random_configs, pygad_adaptive_configs):
 # auto = the separable_functions configuration for the separable functions and the non_separable_functions configuration for Rosenbrock, Ackley,
-# Griewank, Schwefel 1.2 and Expanded Schaffer F6 (both not rotated), where the configuration exists, none for the others; none = the common $POP_SIZE,
+# Griewank, Schwefel 1.2 and Expanded Schaffer F6 (both not rotated) and the rotated_functions configuration for the rotated functions, where the configuration exists, none for the others; none = the common $POP_SIZE,
 # $KEEP_ELITISM_PERCENTAGE, $PYGAD_PARENT_SELECTION and the mutation probabilities above; separable_functions / non_separable_functions / rotated_functions
 # (rotated: for --function_transform shifted_rotated), or the path of your own .py file that defines PYGAD_PARAMETERS. It replaces the population size,
 # elitism, parents, parent selection, crossover and mutation probability for that PyGAD strategy only. It does not choose the functions.
@@ -169,8 +171,8 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --num_runs (default: 1000)
    --logging_step (default: 50)
    --saturation_criteria (default: 20)
-   --gadapt_config (default: "all_functions"; or separable_functions, or the path of a .py file that defines GADAPT_PARAMETERS)
-   --cmaes_config (default: "none" = the common population size and sigma; or separable_functions, or the path of a .py file that defines CMAES_PARAMETERS)
+   --gadapt_config (default: "auto"; or all_functions, separable_functions, non_separable_functions, rotated_functions, or the path of a .py file that defines GADAPT_PARAMETERS)
+   --cmaes_config (default: "auto"; or none = the common population size and sigma, separable_functions, or the path of a .py file that defines CMAES_PARAMETERS)
    --workers (default: 1; the runs are executed one after another. Parallel runs need fork, which Windows does not have)
 
  **Floats:**
@@ -197,7 +199,7 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --pygad_parent_selection (default: "roulette_wheel"; or a PyGAD type: sss, rws, sus, rank, random, tournament)
    --scipy_de_strategy (default: "best1exp")
    --pygad_random_config, --pygad_adaptive_config (default: "auto"; or none = the common settings, separable_functions, non_separable_functions, rotated_functions, or the path of a .py file that defines PYGAD_PARAMETERS)
-   --scipy_de_config (default: "none" = the common settings; or all_functions, separable_functions, non_separable_functions, rotated_functions, or the path of a .py file that defines SCIPY_DE_PARAMETERS)
+   --scipy_de_config (default: "auto"; or none = the common settings, all_functions, separable_functions, non_separable_functions, rotated_functions, or the path of a .py file that defines SCIPY_DE_PARAMETERS)
    --csv_path (default: None)
    --base_output_dir (default: None, the current directory)
 

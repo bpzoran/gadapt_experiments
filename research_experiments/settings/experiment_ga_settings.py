@@ -648,7 +648,8 @@ class ExperimentGASettings:
     @property
     def gadapt_config(self) -> str:
         """The configuration of GAdapt with diversity mutation: the name of a module of settings/gadapt_configs, a path of a .py file, or "auto"
-        (the default: the separable_functions configuration for separable functions, all_functions for the others)."""
+        (the default: the separable_functions configuration for separable functions, non_separable_functions for the non-separable
+        ones, rotated_functions for the rotated ones; all_functions for the others)."""
         return self._gadapt_config
 
     @gadapt_config.setter
@@ -673,7 +674,7 @@ class ExperimentGASettings:
     def scipy_de_config(self) -> str:
         """The configuration of SciPy DE: the name of a module of settings/scipy_de_configs, a path of a .py file, "none" (the common settings), or "auto" (the
         default: the separable_functions configuration for separable functions, non_separable_functions for the non-separable
-        ones, the common settings for the others)."""
+        ones, rotated_functions for the rotated ones, the common settings for the others)."""
         return self._scipy_de_config
 
     @scipy_de_config.setter
@@ -686,7 +687,7 @@ class ExperimentGASettings:
     def pygad_random_config(self) -> str:
         """The configuration of PyGAD with random mutation: the name of a module of settings/pygad_random_configs, a path of a .py file, "none"
         (the common settings), or "auto" (the default: the separable_functions configuration for separable functions, non_separable_functions
-        for the non-separable ones, if they exist; the common settings for the others)."""
+        for the non-separable ones, rotated_functions for the rotated ones, if they exist; the common settings for the others)."""
         return self._pygad_random_config
 
     @pygad_random_config.setter

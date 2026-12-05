@@ -4,8 +4,9 @@ Configurations of PyGAD with ADAPTIVE mutation. A configuration is a Python modu
 the command line choose one, with `--pygad_adaptive_config <name or path to a .py file>`.
 
 The default, `--pygad_adaptive_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated), the
-`non_separable_functions` configuration to Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (not rotated), if the
-configuration exists, and the common settings to the others (see config_selection). A configuration replaces the population size, the
+`non_separable_functions` configuration to Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (not rotated), the
+`rotated_functions` configuration to the rotated functions, each if the configuration exists, and the common settings to the others
+(see config_selection). A configuration replaces the population size, the
 elitism, the parents, the parent selection, the crossover and the mutation probability for PyGAD with adaptive mutation only. A configuration does
 not name the functions to run: the functions are chosen by the run file (`USE_CASES`) or the command line (`--usecase`).
 

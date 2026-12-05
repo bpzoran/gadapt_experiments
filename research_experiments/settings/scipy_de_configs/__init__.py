@@ -11,8 +11,8 @@ Configurations of SciPy Differential Evolution. A configuration is a Python modu
 The run files (`run`, `run.ps1`) and the command line choose one, with `--scipy_de_config <name or path to a .py file>`.
 
 The default, `--scipy_de_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated), the
-`non_separable_functions` configuration to Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (not rotated) and no
-configuration to the others (see config_selection). Without a configuration (`--scipy_de_config none`) DE uses the common settings: a population of `--population_size` // number of
+`non_separable_functions` configuration to Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (not rotated), the
+`rotated_functions` configuration to the rotated functions and no configuration to the others (see config_selection). Without a configuration (`--scipy_de_config none`) DE uses the common settings: a population of `--population_size` // number of
 variables times the number of variables, `--scipy_de_strategy`, mutation (0.5, 1) and recombination 0.7. With a configuration, all of them
 are replaced for SciPy DE only; the other strategies keep using the common population size. A configuration does not name the functions to
 run: the functions are chosen by the run file (`USE_CASES`) or the command line (`--usecase`).

@@ -79,9 +79,10 @@ def run_experiment(experiment: Callable) -> None:
                              "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
     parser.add_argument("--gadapt_config", type=str,
                         help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"
-                             "gadapt_configs (all_functions, separable_functions or rotated_functions), the path of a .py file that defines "
+                             "gadapt_configs (all_functions, separable_functions, non_separable_functions or rotated_functions), the path of a .py file that defines "
                              "GADAPT_PARAMETERS, or auto (the default: separable_functions for the separable functions Sphere, Rastrigin, "
-                             "Styblinski-Tang, High-Conditioned Elliptic and Levy unless they are rotated, all_functions for the others). "
+                             "Styblinski-Tang, High-Conditioned Elliptic and Levy and non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 "
+                             "and Expanded Schaffer F6, unless they are rotated, rotated_functions for the rotated functions, all_functions for the others). "
                              "It replaces the common population size, elitism and mutation percentages for that strategy")
     parser.add_argument("--cmaes_config", type=str,
                         help="Configuration of CMA-ES: the name of a module of research_experiments/settings/cmaes_configs "
@@ -93,14 +94,15 @@ def run_experiment(experiment: Callable) -> None:
                              "scipy_de_configs (all_functions, separable_functions, non_separable_functions, rotated_functions), the path of a .py file that "
                              "defines SCIPY_DE_PARAMETERS, none (the common --population_size and --scipy_de_strategy, "
                              "mutation (0.5, 1), recombination 0.7), or auto (the default: separable_functions for the separable functions, "
-                             "non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated; none for the others). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
+                             "non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated, "
+                             "rotated_functions for the rotated functions; none for the others). It replaces the population size, strategy, mutation and recombination for SciPy DE only")
     parser.add_argument("--pygad_random_config", type=str,
                         help="Configuration of PyGAD with random mutation: the name of a module of research_experiments/settings/"
                              "pygad_random_configs, the path of a .py file that defines PYGAD_PARAMETERS, none (the common settings: "
                              "--population_size, --keep_elitism_percentage, --pygad_parent_selection, --pygad_random_mutation_probability), or auto "
                              "(the default: separable_functions for the separable functions and non_separable_functions for Rosenbrock, "
-                             "Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated, where the configuration exists; "
-                             "none for the others)")
+                             "Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, unless they are rotated, rotated_functions for the rotated "
+                             "functions, where the configuration exists; none for the others)")
     parser.add_argument("--pygad_adaptive_config", type=str,
                         help="Configuration of PyGAD with adaptive mutation: the name of a module of research_experiments/settings/"
                              "pygad_adaptive_configs, the path of a .py file that defines PYGAD_PARAMETERS, none (the common settings, with "
