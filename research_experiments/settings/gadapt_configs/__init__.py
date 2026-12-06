@@ -20,7 +20,8 @@ Available configurations (the names of the modules of this package):
                           (use cases 5 7 8 13 14), shifted; the parameters of all_functions, see the file
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
 
-Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error); the options of FIXED_OPTIONS and
+Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error; `population_mutation` and
+`candidate_solution_mutation` may be replaced by `population_mutation_rate` and `candidate_solution_mutation_rate` of gadapt >= 0.6); the options of FIXED_OPTIONS and
 OPTIONAL_OPTIONS may be left out. A FIXED_OPTIONS option that is left out takes the value below; an OPTIONAL_OPTIONS option that is left
 out takes the default of GAdapt itself (it is not passed). The configurations of this package set every option explicitly, so that they
 say exactly what GAdapt does. The configuration replaces the
@@ -35,7 +36,8 @@ import os
 import pkgutil
 from typing import Any
 
-# the ten parameters that every configuration sets
+# the ten parameters that every configuration sets; "population_mutation" and "candidate_solution_mutation" (gadapt < 0.6, deprecated since
+# 0.6.0) may be replaced by their successors, see REPLACED_PARAMETERS
 TUNED_PARAMETERS = (
     "population_size",
     "keep_elitism_percentage",
@@ -48,6 +50,13 @@ TUNED_PARAMETERS = (
     "immigration_number",
     "crossover",
 )
+
+# gadapt >= 0.6.0 splits a mutation operator list into a rate and a selection option; a configuration sets either the old parameter or
+# the new rate (and optionally the selection), never both
+REPLACED_PARAMETERS = {
+    "population_mutation": ("population_mutation_rate", "population_mutation_selection"),
+    "candidate_solution_mutation": ("candidate_solution_mutation_rate", "candidate_solution_mutation_selection"),
+}
 
 # options that were not optimized; a configuration may set them, otherwise these values are used
 FIXED_OPTIONS: dict[str, Any] = dict(
@@ -70,6 +79,15 @@ OPTIONAL_OPTIONS = (
     "crossover_min_probability",
     "crossover_max_probability",
     "saturation_to_reset",             # gadapt >= 0.5.7: after this many generations without a better minimal cost the bounds are narrowed, None = off
+    # gadapt >= 0.6.0 (the rate and the selection of the mutation are separate options; see REPLACED_PARAMETERS)
+    "population_mutation_rate",
+    "population_mutation_selection",
+    "candidate_solution_mutation_rate",
+    "candidate_solution_mutation_selection",
+    "crossover_probability_method",     # "fixed" or an adaptive method
+    "crossover_blx_alpha",             # with crossover "blx"
+    # gadapt >= 0.6.1
+    "parent_pool",                     # "survivors" (default) or "evaluated": the candidate solutions the parents are chosen from
 )
 
 DEFAULT_GADAPT_CONFIG = "all_functions"
@@ -101,7 +119,12 @@ def load_gadapt_config(name_or_path: str) -> dict[str, Any]:
     parameters = getattr(module, "GADAPT_PARAMETERS", None)
     if not isinstance(parameters, dict):
         raise ValueError(f"GAdapt configuration '{name_or_path}' must define GADAPT_PARAMETERS, a dict")
-    missing = [p for p in TUNED_PARAMETERS if p not in parameters]
+    both = [old for old, new in REPLACED_PARAMETERS.items() if old in parameters and any(n in parameters for n in new)]
+    if both:
+        raise ValueError(f"GAdapt configuration '{name_or_path}' sets both {both} and their replacements "
+                         f"{[REPLACED_PARAMETERS[o] for o in both]}; set one of them")
+    missing = [p for p in TUNED_PARAMETERS if p not in parameters
+               and not (p in REPLACED_PARAMETERS and REPLACED_PARAMETERS[p][0] in parameters)]
     unknown = sorted(set(parameters) - set(TUNED_PARAMETERS) - set(FIXED_OPTIONS) - set(OPTIONAL_OPTIONS))
     if missing or unknown:
         raise ValueError(f"GAdapt configuration '{name_or_path}': "
