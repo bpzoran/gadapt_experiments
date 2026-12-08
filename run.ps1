@@ -57,7 +57,7 @@ $GADAPT_RANDOM_MUTATION_ENABLED = "false"
 $GADAPT_CONFIG = "auto"
 # Use cases (functions) to run. Empty = the functions of the GAdapt configuration (all_functions and rotated_functions: 4 5 6 7 8 11 13 14 15 16,
 # separable_functions: 4 6 11 15 16; all of them if the configuration names none). Set here, or with --usecase, they override the configuration.
-# 4 Sphere, 5 Rosenbrock, 6 Rastrigin, 7 Ackley, 8 Griewank, 11 Styblinski-Tang, 13 Schwefel 1.2, 14 Expanded Schaffer F6, 15 High-Conditioned Elliptic, 16 Levy, 9 Beale, 10 Himmelblau, 12 Booth, 1-3 trigonometric.
+# 4 Sphere, 5 Rosenbrock, 6 Rastrigin, 7 Ackley, 8 Griewank, 11 Styblinski-Tang, 13 Schwefel 1.2, 14 Expanded Schaffer F6, 15 High-Conditioned Elliptic, 16 Levy, 17 Rastrigin with inactive variables, 9 Beale, 10 Himmelblau, 12 Booth, 1-3 trigonometric.
 # E.g. $USE_CASES = @(4, 6, 11)
 $USE_CASES = @()
 
@@ -183,6 +183,8 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    --pygad_adaptive_mutation_probabilities (two floats: low-quality, high-quality solutions; default: (0.6 0.1))
    --keep_elitism_percentage (default: 50.0)
    --percentage_of_generations_for_performance (default: 0.25)
+   --inactive_variables_share (default: 0; share of the variables of the ten scalable functions that have no effect on the cost,
+                               e.g. .\run.ps1 --inactive_variables_share 0.8)
 
  **Booleans (true/false, 1/0):**
    --plot_fitness (default: True)
@@ -217,5 +219,6 @@ Write-Host "Experiment complete. Results saved to $RESULTS_DIR"
    6. Rastrigin                   12. Booth
   13. Schwefel 1.2               14. Expanded Schaffer F6
    15. High Cond. Elliptic         16. Levy
+   17. Rastrigin, inactive variables
 ==============================================================================
 #>

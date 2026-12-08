@@ -3,6 +3,8 @@ from typing import Optional, List, Tuple, Callable
 
 import numpy as np
 
+from research_experiments.functions.inactive import active_count_from_name
+
 
 def _bootstrap_ci(
     x: np.ndarray,
@@ -109,8 +111,10 @@ def known_optimum(experiment_name: str, n_vars: Optional[int] = None) -> Optiona
         m = re.search(r"(\d+)\s+variables", name)
         n_vars = int(m.group(1)) if m else None
     if "styblinski" in name:
-        return _STYBLINSKI_TANG_PER_VARIABLE * n_vars if n_vars else None
-    if any(f in name for f in _ZERO_OPTIMUM_FUNCTIONS):
+        # only the active variables count (inactive_variables_share)
+        return _STYBLINSKI_TANG_PER_VARIABLE * active_count_from_name(name, n_vars) if n_vars else None
+    # the titles in the CSV file names have spaces where the function names have underscores ("Schwefel 1 2 Function")
+    if any(f in name.replace(" ", "_") for f in _ZERO_OPTIMUM_FUNCTIONS):
         return 0.0
     return None
 

@@ -57,6 +57,7 @@ class ExperimentGASettings:
         max_evaluations: int = 20000,
         seed: int | None = None,
         function_transform: str = "none",
+        inactive_variables_share: float = 0.0,
         workers: int = 1,
         gadapt_config: str = "auto",
         cmaes_config: str = "auto",
@@ -114,6 +115,7 @@ class ExperimentGASettings:
         self._max_evaluations_ = None
         self._seed_ = None
         self._function_transform_ = None
+        self._inactive_variables_share_ = None
         self._workers_ = None
         self._gadapt_config_ = None
         self._cmaes_config_ = None
@@ -160,6 +162,7 @@ class ExperimentGASettings:
         self.max_evaluations = max_evaluations
         self.seed = seed
         self.function_transform = function_transform
+        self.inactive_variables_share = inactive_variables_share
         self.workers = workers
         self.gadapt_config = gadapt_config
         self.cmaes_config = cmaes_config
@@ -210,6 +213,7 @@ class ExperimentGASettings:
         self._max_evaluations_ = self.max_evaluations
         self._seed_ = self.seed
         self._function_transform_ = self.function_transform
+        self._inactive_variables_share_ = self.inactive_variables_share
         self._workers_ = self.workers
         self._gadapt_config_ = self.gadapt_config
         self._cmaes_config_ = self.cmaes_config
@@ -257,6 +261,7 @@ class ExperimentGASettings:
         self.max_evaluations = self._max_evaluations_
         self.seed = self._seed_
         self.function_transform = self._function_transform_
+        self.inactive_variables_share = self._inactive_variables_share_
         self.workers = self._workers_
         self.gadapt_config = self._gadapt_config_
         self.cmaes_config = self._cmaes_config_
@@ -720,6 +725,17 @@ class ExperimentGASettings:
         self._function_transform = value
 
     @property
+    def inactive_variables_share(self) -> float:
+        """The share of the variables of the scalable benchmark functions that have no effect on the cost: 0 (default) none."""
+        return self._inactive_variables_share
+
+    @inactive_variables_share.setter
+    def inactive_variables_share(self, value: float):
+        if not 0 <= value < 1:
+            raise ValueError("inactive_variables_share must be at least 0 and less than 1")
+        self._inactive_variables_share = float(value)
+
+    @property
     def workers(self) -> int:
         """Number of processes that execute the runs of a strategy: 1 (default) one after another, 0 one per CPU, n > 1 n processes."""
         return self._workers
@@ -781,6 +797,7 @@ class ExperimentGASettings:
             f"max_evaluations={self.max_evaluations}, "
             f"seed={self.seed}, "
             f"function_transform={self.function_transform}, "
+            f"inactive_variables_share={self.inactive_variables_share}, "
             f"gadapt_config={self.gadapt_config}, "
             f"cmaes_config={self.cmaes_config}, "
             f"scipy_de_config={self.scipy_de_config}, "

@@ -19,6 +19,9 @@ Available configurations (the names of the modules of this package):
     non_separable_functions  optimized for the five non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6
                           (use cases 5 7 8 13 14), shifted
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
+    inactive_variables    columnar diversity selection of the variables, for Rastrigin with inactive variables (use case 17); only when
+                          named, never chosen by auto
+    inactive_variables_random  its control: the same parameters with random selection of the variables
 
 Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error; `population_mutation` and
 `candidate_solution_mutation` may be replaced by `population_mutation_rate` and `candidate_solution_mutation_rate` of gadapt >= 0.6); the options of FIXED_OPTIONS and

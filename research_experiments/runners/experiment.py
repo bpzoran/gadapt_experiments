@@ -23,7 +23,9 @@ from research_experiments.runners.gadapt_experiment import execute_gadapt_experi
 from research_experiments.runners.pygad_experiment import execute_pygad_experiment
 from research_experiments.runners.scipy_de_experiment import execute_scipy_de_experiment
 from research_experiments.runners.cmaes_experiment import execute_cmaes_experiment
-from research_experiments.functions.transformed import (TRANSFORMABLE_FUNCTIONS, make_transformed_function,
+from research_experiments.functions.inactive import (MINIMUM_ACTIVE_VARIABLES, InactiveVariablesFunction, active_count,
+                                                   active_variables, inactive_prefix)
+from research_experiments.functions.transformed import (FUNCTIONS_WITH_OPTIONAL_INACTIVE_VARIABLES, TRANSFORMABLE_FUNCTIONS, make_transformed_function,
                                                         transform_prefix)
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
 from research_experiments.settings.cmaes_configs import available_cmaes_configs
@@ -120,18 +122,47 @@ class Experiment:
         Sets the cost function (self.f) and the name of the experiment for the current bounds: the original function, or
         - with function_transform != "none" - its shifted and/or rotated variant, so that every strategy optimises the
         same transformed function. The bounds themselves stay unchanged. The functions that cannot be transformed run as
-        they are.
+        they are. With inactive_variables_share > 0 only a part of the variables enters the (transformed) function, see
+        functions/inactive.py.
         """
-        function_transform = self.app_settings.function_transform
         function_name = getattr(self._base_f, "__name__", "")
         self.f, self._experiment_name, self._effective_transform = self._base_f, self._base_experiment_name, "none"
+        bounds = [(ab.get("low"), ab.get("high")) for ab in self._args_bounds]
+        active = self._active_variables(function_name, len(bounds))
+        if active is not None:
+            bounds = [bounds[i] for i in active]
+        self._transform_function(function_name, bounds)
+        if active is not None:
+            share = self.app_settings.inactive_variables_share
+            self.f = InactiveVariablesFunction(self.f, share, active)
+            self._experiment_name = f"{inactive_prefix(share)} {self._experiment_name}"
+            log_message_info(f"{self._experiment_name} ({len(self._args_bounds)} variables): {len(active)} active, at positions "
+                             f"{', '.join(str(i) for i in active)}; the other variables have no effect")
+
+    def _active_variables(self, function_name: str, number_of_variables: int) -> Optional[np.ndarray]:
+        """The positions of the active variables, or None when all the variables of this experiment are active."""
+        share = self.app_settings.inactive_variables_share
+        if share == 0:
+            return None
+        if function_name not in FUNCTIONS_WITH_OPTIONAL_INACTIVE_VARIABLES:
+            log_message_info(f"inactive_variables_share = {share:g} is not applied to {self._base_experiment_name}: only "
+                             f"{', '.join(FUNCTIONS_WITH_OPTIONAL_INACTIVE_VARIABLES)} get inactive variables.")
+            return None
+        if active_count(number_of_variables, share) == number_of_variables:
+            log_message_info(f"inactive_variables_share = {share:g} leaves no inactive variable among {number_of_variables} "
+                             f"(at least {MINIMUM_ACTIVE_VARIABLES} are active). Running {self._base_experiment_name} unchanged.")
+            return None
+        return active_variables(function_name, number_of_variables, share)
+
+    def _transform_function(self, function_name: str, bounds: list) -> None:
+        """Applies function_transform to the function of the variables that have the given bounds."""
+        function_transform = self.app_settings.function_transform
         if function_transform == "none":
             return
         if function_name not in TRANSFORMABLE_FUNCTIONS:
             log_message_info(f"function_transform = {function_transform} is not applied to {self._base_experiment_name}: only "
                              f"{', '.join(TRANSFORMABLE_FUNCTIONS)} are transformed. Running the untransformed function.")
             return
-        bounds = [(ab.get("low"), ab.get("high")) for ab in self._args_bounds]
         transformed = make_transformed_function(self._base_f, function_name, function_transform, bounds)
         self.f = transformed
         self._experiment_name = f"{transform_prefix(function_transform)} {self._base_experiment_name}"

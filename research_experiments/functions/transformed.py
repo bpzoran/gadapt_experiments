@@ -41,7 +41,11 @@ TRANSFORMABLE_FUNCTIONS: dict[str, float] = {
     "expanded_schaffer_f6_func": 0.0,
     "high_conditioned_elliptic_func": 0.0,
     "levy_func": 1.0,
+    "rastrigin_inactive_func": 0.0,
 }
+
+# the functions that get inactive variables with inactive_variables_share > 0 (rastrigin_inactive_func already has its own)
+FUNCTIONS_WITH_OPTIONAL_INACTIVE_VARIABLES = tuple(name for name in TRANSFORMABLE_FUNCTIONS if name != "rastrigin_inactive_func")
 
 # the bounds of the use cases of these functions; used only to generate the published instances
 DEFAULT_BOUNDS: dict[str, tuple[float, float]] = {
@@ -55,6 +59,7 @@ DEFAULT_BOUNDS: dict[str, tuple[float, float]] = {
     "expanded_schaffer_f6_func": (-100.0, 100.0),
     "high_conditioned_elliptic_func": (-100.0, 100.0),
     "levy_func": (-10.0, 10.0),
+    "rastrigin_inactive_func": (-5.12, 5.12),
 }
 
 PUBLISHED_NUMBERS_OF_VARIABLES = (2, 7, 20, 30, 50)
