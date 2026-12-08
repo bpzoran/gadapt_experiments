@@ -399,12 +399,11 @@ only (see below); they are applied to High-Conditioned Elliptic and Levy too, wh
 |---------------|---------------|---------------|
 | `all_functions` (default) | the ten scalable functions together: Sphere, Rosenbrock, Rastrigin, Ackley, Griewank, Styblinski-Tang, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 4 5 6 7 8 11 13 14 15 16) | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -0.58 (defaults) -> -4.58 (the previous configuration: -4.17); better on 9 of 10 functions by the mean log10 gap, worse on Schwefel 1.2; needs gadapt >= 0.5.7 (`saturation_to_reset`) |
 | `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16) | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -1.11 (defaults) -> -7.38 (the previous configuration: -6.26, mostly worse on Rastrigin); better than the defaults on all 5 functions |
-| `non_separable_functions` | the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (use cases 5 7 8 13 14); the parameters are the ones of `all_functions` | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -0.01 (defaults) -> -1.97; needs gadapt >= 0.5.7 (`saturation_to_reset`) |
+| `non_separable_functions` | the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (use cases 5 7 8 13 14) | shifted functions, 50 variables, 800 evaluations per variable, 30 runs per function: mean log10 gap +0.49 (defaults) -> -2.40 (the previous configuration, the parameters of `all_functions`: -1.81); better on Rosenbrock and Schwefel 1.2, worse on Expanded Schaffer F6; needs gadapt >= 0.6.2 (`adaptive_step`) |
 | `rotated_functions` | the shifted and rotated functions, the ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable, 30 runs per function: mean log10 gap +1.76 (defaults) -> -0.47 (the previous configuration: +0.29). It is PyGAD's tuned rotated configuration written as GAdapt options, with BLX crossover and `parent_pool="evaluated"` (parents chosen among all the evaluated candidate solutions, as PyGAD does); better on 3 functions (Ackley, Schwefel 1.2, Levy), worse on 4 (Griewank, Styblinski-Tang, Expanded Schaffer F6, High-Conditioned Elliptic); needs gadapt >= 0.6.1 (`parent_pool`) |
 
-(`non_separable_functions` has the same parameters as `all_functions`: a search for the five non-separable functions alone found nothing clearly
-better on fresh seeds - mean log10 gap -1.97 for these parameters, -2.08 for the best new configuration (within the noise: better on 3 functions,
-worse on 2), -0.01 for the defaults. It is a separate configuration so that its values can be changed without changing `all_functions`.)
+(`non_separable_functions` mutates the variables by GAdapt's `adaptive_step` with a small random share, `adaptive_step_random_probability` 0.06.
+The share only works together with the other values: with them unchanged, the default share of 0.25 was far worse. The details are in the file.)
 
 Which functions run, in order of priority: `--usecase` on the command line, `USE_CASES` in the run file (both override), the
 `USE_CASES` of the configuration, all the use cases (when none of them names any). The configuration's functions apply only when GAdapt
@@ -428,7 +427,7 @@ ten required parameters (`population_size`, `keep_elitism_percentage`, `percenta
 `normal_distribution_mutation_max_std_dev`, `normal_distribution_mutation_min_std_dev_decay_generations`,
 `mutation_focus_exploration_probability`, `crossover_min_probability`, `crossover_max_probability`, `saturation_to_reset`, and, for gadapt >= 0.6,
 `population_mutation_rate`, `population_mutation_selection`, `candidate_solution_mutation_rate`, `candidate_solution_mutation_selection`,
-`crossover_probability_method`, `crossover_blx_alpha` and `parent_pool` (a configuration sets either `population_mutation` / `candidate_solution_mutation` or
+`crossover_probability_method`, `crossover_blx_alpha`, `parent_pool` and, for gadapt >= 0.6.2, `adaptive_step_random_probability` (a configuration sets either `population_mutation` / `candidate_solution_mutation` or
 their `*_rate` / `*_selection` successors, not both; `rotated_functions` uses the new ones) (they are GAdapt's own argument
 names; an option that a configuration leaves out keeps GAdapt's default). The four configurations of the project set all of them. A
 configuration also defines `USE_CASES`, the list of use cases it is meant for. A missing or unknown parameter is an error. The
@@ -517,8 +516,9 @@ the strategy starts.
 All were found with 250 trials for 50 variables and 800 evaluations per variable, and validated on fresh seeds with 20 runs per function (the best
 of the top 3; the Wilcoxon p is the smallest the number of functions allows, 0.0625 for five functions, 0.002 for ten, where every function improved).
 The tuned PyGAD is far better than PyGAD with the common settings, but the gain is mostly a much lower mutation probability: the common 0.1 replaces
-five of the fifty genes of every offspring by random values. With the tuned settings PyGAD with random mutation is about as good as tuned GAdapt on
-the non-separable functions (-2.3 against -2.0); on the separable ones tuned GAdapt is better (-7.4 against -6.1, mostly on Rastrigin). PyGAD with adaptive
+five of the fifty genes of every offspring by random values. With the tuned settings, tuned GAdapt is better than PyGAD with random mutation on
+the non-separable functions (-2.4 against -2.0 on the same seeds, 30 runs per function: better on four functions, no significant difference on
+Griewank); on the separable ones tuned GAdapt is better (-7.4 against -6.1, mostly on Rastrigin). PyGAD with adaptive
 mutation is worse than both. Expanded Schaffer F6, Rastrigin and (rotated) Schwefel 1.2 and High-Conditioned Elliptic stay far from the optimum.
 With `auto`, rotated functions get `rotated_functions`. Your own configuration is a `.py` file that defines `PYGAD_PARAMETERS = dict(...)` with the parameters above
 (`--pygad_random_config my_config.py`); a missing or unknown parameter is an error.

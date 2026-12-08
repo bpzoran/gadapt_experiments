@@ -16,8 +16,8 @@ Available configurations (the names of the modules of this package):
     all_functions         optimized for all ten scalable benchmark functions together (use cases 4 5 6 7 8 11 13 14 15 16), shifted
     separable_functions   optimized for the five separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy
                           (use cases 4 6 11 15 16), shifted
-    non_separable_functions  for the five non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6
-                          (use cases 5 7 8 13 14), shifted; the parameters of all_functions, see the file
+    non_separable_functions  optimized for the five non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6
+                          (use cases 5 7 8 13 14), shifted
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
 
 Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error; `population_mutation` and
@@ -88,6 +88,8 @@ OPTIONAL_OPTIONS = (
     "crossover_blx_alpha",             # with crossover "blx"
     # gadapt >= 0.6.1
     "parent_pool",                     # "survivors" (default) or "evaluated": the candidate solutions the parents are chosen from
+    # gadapt >= 0.6.2
+    "adaptive_step_random_probability",  # with decision_variable_mutation "adaptive_step": the share of values drawn anywhere in the range
 )
 
 DEFAULT_GADAPT_CONFIG = "all_functions"
