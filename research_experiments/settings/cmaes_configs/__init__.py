@@ -12,6 +12,8 @@ Unlike the GAdapt configurations, a CMA-ES configuration does not name the funct
 Available configurations (the names of the modules of this package):
 
     separable_functions   optimized for the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11, plus 15 16, added later)
+    separable_functions_20d  the separable functions (use cases 4 6 11 15 16) with 20 variables and 10,000 evaluations per variable;
+                          chosen by auto instead of separable_functions when the function has 20 variables
 """
 from __future__ import annotations
 

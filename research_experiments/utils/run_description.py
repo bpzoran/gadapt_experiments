@@ -127,7 +127,12 @@ def _configurations(settings: ExperimentGASettings, use_cases: list[dict]) -> li
         chosen = []
         for label, key, setting, available in algorithms:
             try:
-                chosen.append(f"{label}: {resolve_config(setting, key, available, function, transform)[0]}")
+                # the configuration may depend on the number of variables (a variant <name>_<n>d tuned for n variables)
+                names = {n: resolve_config(setting, key, available, function, transform, n)[0] for n in settings.variable_numbers}
+                if len(set(names.values())) == 1:
+                    chosen.append(f"{label}: {next(iter(names.values()))}")
+                else:
+                    chosen.append(f"{label}: " + ", ".join(f"{name} ({n} variables)" for n, name in names.items()))
             except Exception as error:
                 chosen.append(f"{label}: <{error}>")
         lines.append(f"  {use_case['number']:>2} {use_case['title']:<34} (transform {transform}): " + "; ".join(chosen))

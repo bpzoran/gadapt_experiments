@@ -16,6 +16,8 @@ Available configurations (the names of the modules of this package):
     all_functions         optimized for all ten scalable benchmark functions together (use cases 4 5 6 7 8 11 13 14 15 16), shifted
     separable_functions   optimized for the five separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy
                           (use cases 4 6 11 15 16), shifted
+    separable_functions_20d  the same functions with 20 variables and 10,000 evaluations per variable; chosen by auto instead of
+                          separable_functions when the function has 20 variables (needs gadapt >= 0.6.4)
     non_separable_functions  optimized for the five non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6
                           (use cases 5 7 8 13 14), shifted
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)

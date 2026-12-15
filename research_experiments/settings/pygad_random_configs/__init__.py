@@ -10,6 +10,8 @@ The default, `--pygad_random_config auto`, gives the `separable_functions` confi
 elitism, the parents, the parent selection, the crossover and the mutation probability for PyGAD with random mutation only. A configuration does
 not name the functions to run: the functions are chosen by the run file (`USE_CASES`) or the command line (`--usecase`).
 
+With 20 variables, auto gives the separable functions (not rotated) `separable_functions_20d` instead of `separable_functions`.
+
 Available configurations (the names of the modules of this package): see the table in the README.
 """
 from __future__ import annotations

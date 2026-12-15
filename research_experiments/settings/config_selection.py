@@ -11,8 +11,12 @@ has it:
                              rotated (GAdapt, SciPy DE and PyGAD have one; CMA-ES does not)
     rotated_functions        any of these ten functions that is rotated (GAdapt, SciPy DE and PyGAD have one; CMA-ES does not)
 
-Every other case runs with the algorithm's usual configuration (DEFAULT_CONFIGS). A configuration named explicitly (a module name or the path
-of a .py file) is used for all the functions, as before.
+Every other case runs with the algorithm's usual configuration (DEFAULT_CONFIGS).
+
+A configuration may have a variant tuned for one number of variables, named with the suffix _<n>d (e.g. separable_functions_20d, tuned
+for 20 variables and the budget of 10,000 evaluations per variable). With "auto" a function with n variables gets that variant instead of
+the configuration chosen above, if the algorithm has it; a function with another number of variables keeps the configuration. A configuration
+named explicitly (a module name or the path of a .py file) is used for all the functions, as before.
 
 A function is separable only while its variables are not mixed: with function_transform rotated or shifted_rotated the functions are not
 separable any more, so they do not get the separable configurations; nor the non_separable_functions configurations, since those were tuned
@@ -58,13 +62,28 @@ def is_non_separable(function_name: str, effective_transform: str) -> bool:
     return function_name in NON_SEPARABLE_FUNCTIONS and effective_transform in SEPARABLE_TRANSFORMS
 
 
-def resolve_config(setting: str, algorithm: str, available: list[str], function_name: str, effective_transform: str) -> tuple[str, str]:
+def dimension_variant(name: str, number_of_variables: int) -> str:
+    """The name of the variant of a configuration tuned for `number_of_variables` variables."""
+    return f"{name}_{int(number_of_variables)}d"
+
+
+def resolve_config(setting: str, algorithm: str, available: list[str], function_name: str, effective_transform: str,
+                   number_of_variables: int | None = None) -> tuple[str, str]:
     """
-    The configuration that `algorithm` ("gadapt", "cmaes" or "scipy_de") uses for the function, and why.
+    The configuration that `algorithm` ("gadapt", "cmaes", "scipy_de", "pygad_random" or "pygad_adaptive") uses for the function, and why.
     `available` are the names of the configurations of that algorithm. A setting other than "auto" is returned as it is.
+    `number_of_variables`: with "auto", the variant of the chosen configuration for this number of variables (<name>_<n>d) is used
+    instead of it, if the algorithm has one.
     """
     if not is_auto(setting):
         return setting, f"chosen with the setting ({setting})"
+    name, why = _resolve_auto(algorithm, available, function_name, effective_transform)
+    if number_of_variables is not None and dimension_variant(name, number_of_variables) in available:
+        return dimension_variant(name, number_of_variables), f"{why}, and has {int(number_of_variables)} variables"
+    return name, why
+
+
+def _resolve_auto(algorithm: str, available: list[str], function_name: str, effective_transform: str) -> tuple[str, str]:
     if is_separable(function_name, effective_transform) and SEPARABLE_CONFIG in available:
         return SEPARABLE_CONFIG, f"auto: {function_name} is separable"
     if is_non_separable(function_name, effective_transform) and NON_SEPARABLE_CONFIG in available:

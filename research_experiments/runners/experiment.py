@@ -266,13 +266,14 @@ class Experiment:
         # the budget of cost-function evaluations, or None for the stagnation rule + generation cap
         budget = app_settings.get_evaluation_budget(number_of_variables)
         # the configuration of each algorithm for this function: a separable (not rotated) function gets the separable_functions
-        # configuration of the algorithm, if it has one (config_selection); a configuration named in the settings is used as it is
+        # configuration of the algorithm, if it has one, or its variant for this number of variables (config_selection); a configuration
+        # named in the settings is used as it is
         function_name = getattr(self._base_f, "__name__", "")
-        gadapt_config, gadapt_why = resolve_config(app_settings.gadapt_config, "gadapt", available_gadapt_configs(), function_name, self._effective_transform)
-        cmaes_config, _ = resolve_config(app_settings.cmaes_config, "cmaes", available_cmaes_configs(), function_name, self._effective_transform)
-        scipy_de_config, _ = resolve_config(app_settings.scipy_de_config, "scipy_de", available_scipy_de_configs(), function_name, self._effective_transform)
-        pygad_random_config, random_why = resolve_config(app_settings.pygad_random_config, "pygad_random", available_pygad_random_configs(), function_name, self._effective_transform)
-        pygad_adaptive_config, adaptive_why = resolve_config(app_settings.pygad_adaptive_config, "pygad_adaptive", available_pygad_adaptive_configs(), function_name, self._effective_transform)
+        gadapt_config, gadapt_why = resolve_config(app_settings.gadapt_config, "gadapt", available_gadapt_configs(), function_name, self._effective_transform, number_of_variables)
+        cmaes_config, _ = resolve_config(app_settings.cmaes_config, "cmaes", available_cmaes_configs(), function_name, self._effective_transform, number_of_variables)
+        scipy_de_config, _ = resolve_config(app_settings.scipy_de_config, "scipy_de", available_scipy_de_configs(), function_name, self._effective_transform, number_of_variables)
+        pygad_random_config, random_why = resolve_config(app_settings.pygad_random_config, "pygad_random", available_pygad_random_configs(), function_name, self._effective_transform, number_of_variables)
+        pygad_adaptive_config, adaptive_why = resolve_config(app_settings.pygad_adaptive_config, "pygad_adaptive", available_pygad_adaptive_configs(), function_name, self._effective_transform, number_of_variables)
         pygad_parent_selection_type = get_pygad_parent_selection(self.app_settings.pygad_parent_selection)
 
         # the optimization of each enabled strategy: (name, unit of its length, function that runs it)

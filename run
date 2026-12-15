@@ -41,7 +41,9 @@ GADAPT_RANDOM_MUTATION_ENABLED=false
 # your own .py file that defines GADAPT_PARAMETERS (and, optionally, USE_CASES), or auto: every function gets its own configuration,
 # the separable ones (Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy, unless --function_transform rotates them) separable_functions,
 # the non-separable ones (Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6) non_separable_functions,
-# the rotated functions (--function_transform rotated or shifted_rotated) rotated_functions, the others all_functions. CMAES_CONFIG and SCIPY_DE_CONFIG below accept auto too (separable_functions for the separable functions, none for the others; SciPy DE: non_separable_functions for the non-separable ones, rotated_functions for the rotated ones).
+# the rotated functions (--function_transform rotated or shifted_rotated) rotated_functions, the others all_functions.
+# With 20 variables the separable functions (not rotated) get separable_functions_20d instead, for all five algorithms (tuned for 10000 evaluations per variable).
+# CMAES_CONFIG and SCIPY_DE_CONFIG below accept auto too (separable_functions for the separable functions, none for the others; SciPy DE: non_separable_functions for the non-separable ones, rotated_functions for the rotated ones).
 GADAPT_CONFIG="auto"
 # Use cases (functions) to run. Empty = the functions of the GAdapt configuration (all_functions and rotated_functions: 4 5 6 7 8 11 13 14 15 16,
 # separable_functions: 4 6 11 15 16; all of them if the configuration names none). Set here, or with --usecase, they override the configuration.
