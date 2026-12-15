@@ -10,7 +10,7 @@ The default, `--pygad_adaptive_config auto`, gives the `separable_functions` con
 elitism, the parents, the parent selection, the crossover and the mutation probability for PyGAD with adaptive mutation only. A configuration does
 not name the functions to run: the functions are chosen by the run file (`USE_CASES`) or the command line (`--usecase`).
 
-With 20 variables, auto gives the separable functions (not rotated) `separable_functions_20d` instead of `separable_functions`.
+With 20 variables, `separable_functions_20d` is used instead of `separable_functions` (whether auto chose it or it was named).
 
 Available configurations (the names of the modules of this package): see the table in the README.
 """

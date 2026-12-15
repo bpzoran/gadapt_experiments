@@ -421,8 +421,10 @@ rotated` or `shifted_rotated`) is not separable any more, so it does not get the
 shifted functions): it gets the `rotated_functions` configuration of the algorithm (GAdapt, SciPy DE and both PyGAD strategies have one; CMA-ES
 has none and uses the common settings). The rotated configuration of SciPy DE was optimized for the first six scalable functions only (use
 cases 4 5 6 7 8 11) and is applied to High-Conditioned Elliptic, Levy, Schwefel 1.2 and Expanded Schaffer F6 too. A configuration named
-explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions, as before. With exactly 20 variables a separable function that is not
-rotated gets `separable_functions_20d` instead, where the algorithm has it (all five have one; see
+explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions. With exactly 20 variables a separable function that is not
+rotated gets `separable_functions_20d` instead of `separable_functions`, where the algorithm has it, both with `auto` and when
+`separable_functions` is named (`--gadapt_config separable_functions`); name `separable_functions_20d` or give a path to fix the configuration
+for every number of variables (all five algorithms have a 20-variable variant; see
 [Configurations for 20 variables](#configurations-for-20-variables)). The configuration chosen is logged
 for each function and algorithm. The separable configurations of CMA-ES and SciPy DE were optimized for Sphere, Rastrigin and Styblinski-Tang
 only (see below); they are applied to High-Conditioned Elliptic and Levy too, which were added later.

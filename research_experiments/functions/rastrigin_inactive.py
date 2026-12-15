@@ -3,6 +3,8 @@ from functools import lru_cache
 
 import numpy as np
 
+from research_experiments.functions.rastrigin import rastrigin_terms
+
 # the share of the variables that affect the cost (at least one variable does)
 ACTIVE_SHARE = 0.2
 
@@ -19,7 +21,10 @@ def active_variables(number_of_variables: int) -> np.ndarray:
 
 
 def rastrigin_inactive_func(x):
-    """Rastrigin function of the active variables only; the other variables have no effect. The optimum is 0."""
+    """
+    Rastrigin function of the active variables only; the other variables have no effect. The optimum is 0. In the numerically stable
+    form of rastrigin_func (see rastrigin_terms).
+    """
     x = np.asarray(x)
     z = x[active_variables(len(x))]
-    return 10 * len(z) + np.sum(z**2 - 10 * np.cos(2 * np.pi * z))
+    return float(np.sum(rastrigin_terms(z)))

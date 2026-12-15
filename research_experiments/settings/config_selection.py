@@ -14,9 +14,10 @@ has it:
 Every other case runs with the algorithm's usual configuration (DEFAULT_CONFIGS).
 
 A configuration may have a variant tuned for one number of variables, named with the suffix _<n>d (e.g. separable_functions_20d, tuned
-for 20 variables and the budget of 10,000 evaluations per variable). With "auto" a function with n variables gets that variant instead of
-the configuration chosen above, if the algorithm has it; a function with another number of variables keeps the configuration. A configuration
-named explicitly (a module name or the path of a .py file) is used for all the functions, as before.
+for 20 variables and the budget of 10,000 evaluations per variable). A function with n variables gets that variant instead of the
+configuration, if the algorithm has it, both with "auto" and when the configuration is named (--gadapt_config separable_functions with 20
+variables runs separable_functions_20d); a function with another number of variables keeps the configuration. A variant named explicitly
+(separable_functions_20d) and the path of a .py file are used as they are, for every number of variables.
 
 A function is separable only while its variables are not mixed: with function_transform rotated or shifted_rotated the functions are not
 separable any more, so they do not get the separable configurations; nor the non_separable_functions configurations, since those were tuned
@@ -72,12 +73,15 @@ def resolve_config(setting: str, algorithm: str, available: list[str], function_
     """
     The configuration that `algorithm` ("gadapt", "cmaes", "scipy_de", "pygad_random" or "pygad_adaptive") uses for the function, and why.
     `available` are the names of the configurations of that algorithm. A setting other than "auto" is returned as it is.
-    `number_of_variables`: with "auto", the variant of the chosen configuration for this number of variables (<name>_<n>d) is used
-    instead of it, if the algorithm has one.
+    `number_of_variables`: the variant of the chosen configuration for this number of variables (<name>_<n>d) is used instead of it, if
+    the algorithm has one; this applies to "auto" and to a configuration named in `available` (not to a path or "none").
     """
-    if not is_auto(setting):
-        return setting, f"chosen with the setting ({setting})"
-    name, why = _resolve_auto(algorithm, available, function_name, effective_transform)
+    if is_auto(setting):
+        name, why = _resolve_auto(algorithm, available, function_name, effective_transform)
+    else:
+        name, why = setting, f"chosen with the setting ({setting})"
+        if name not in available:  # a path, "none" or an unknown name: used as it is
+            return name, why
     if number_of_variables is not None and dimension_variant(name, number_of_variables) in available:
         return dimension_variant(name, number_of_variables), f"{why}, and has {int(number_of_variables)} variables"
     return name, why

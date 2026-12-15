@@ -22,7 +22,7 @@ Available configurations (the names of the modules of this package):
     all_functions         optimized for the six scalable functions together, shifted (use cases 4 5 6 7 8 11)
     separable_functions   optimized for the separable functions: Sphere, Rastrigin, Styblinski-Tang (use cases 4 6 11)
     separable_functions_20d  the separable functions (use cases 4 6 11 15 16) with 20 variables and 10,000 evaluations per variable;
-                          chosen by auto instead of separable_functions when the function has 20 variables
+                          used instead of separable_functions (by auto, or when it is named) when the function has 20 variables
     non_separable_functions  optimized for the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6 (use cases 5 7 8 13 14)
     rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11)
 

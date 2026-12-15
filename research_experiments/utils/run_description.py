@@ -19,13 +19,13 @@ from importlib import metadata
 from pathlib import Path
 
 from research_experiments.functions.transformed import TRANSFORMABLE_FUNCTIONS
-from research_experiments.settings.cmaes_configs import available_cmaes_configs
+from research_experiments.settings.cmaes_configs import available_cmaes_configs, load_cmaes_config
 from research_experiments.settings.config_selection import resolve_config
 from research_experiments.settings.experiment_ga_settings import ExperimentGASettings
-from research_experiments.settings.gadapt_configs import available_gadapt_configs
-from research_experiments.settings.pygad_adaptive_configs import available_pygad_adaptive_configs
-from research_experiments.settings.pygad_random_configs import available_pygad_random_configs
-from research_experiments.settings.scipy_de_configs import available_scipy_de_configs
+from research_experiments.settings.gadapt_configs import available_gadapt_configs, load_gadapt_config
+from research_experiments.settings.pygad_adaptive_configs import available_pygad_adaptive_configs, load_pygad_adaptive_config
+from research_experiments.settings.pygad_random_configs import available_pygad_random_configs, load_pygad_random_config
+from research_experiments.settings.scipy_de_configs import available_scipy_de_configs, load_scipy_de_config
 
 DESCRIPTION_FILE_NAME = "experiment_description.txt"
 _TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -107,28 +107,36 @@ def _parameters(settings: ExperimentGASettings, given: set[str]) -> list[tuple[s
     return rows
 
 
-def _configurations(settings: ExperimentGASettings, use_cases: list[dict]) -> list[str]:
-    """The configuration (see config_selection) that every enabled algorithm uses for every function."""
+def _configurations(settings: ExperimentGASettings, use_cases: list[dict]) -> tuple[list[str], list[str]]:
+    """
+    The configuration (see config_selection) that every enabled algorithm uses for every function, and the parameters of each
+    configuration used (they replace the common settings, such as population_size, for that algorithm only).
+    """
     algorithms = []
     if settings.gadapt_diversity_mutation_enabled:
-        algorithms.append(("GAdapt", "gadapt", settings.gadapt_config, available_gadapt_configs()))
+        algorithms.append(("GAdapt", "gadapt", settings.gadapt_config, available_gadapt_configs(), load_gadapt_config))
     if settings.cmaes_enabled:
-        algorithms.append(("CMA-ES", "cmaes", settings.cmaes_config, available_cmaes_configs()))
+        algorithms.append(("CMA-ES", "cmaes", settings.cmaes_config, available_cmaes_configs(), load_cmaes_config))
     if settings.scipy_de_enabled:
-        algorithms.append(("SciPy DE", "scipy_de", settings.scipy_de_config, available_scipy_de_configs()))
+        algorithms.append(("SciPy DE", "scipy_de", settings.scipy_de_config, available_scipy_de_configs(), load_scipy_de_config))
     if settings.pygad_random_mutation_enabled:
-        algorithms.append(("PyGAD random", "pygad_random", settings.pygad_random_config, available_pygad_random_configs()))
+        algorithms.append(("PyGAD random", "pygad_random", settings.pygad_random_config, available_pygad_random_configs(),
+                           load_pygad_random_config))
     if settings.pygad_adaptive_mutation_enabled:
-        algorithms.append(("PyGAD adaptive", "pygad_adaptive", settings.pygad_adaptive_config, available_pygad_adaptive_configs()))
+        algorithms.append(("PyGAD adaptive", "pygad_adaptive", settings.pygad_adaptive_config, available_pygad_adaptive_configs(),
+                           load_pygad_adaptive_config))
     lines = []
+    used = {}  # (label, configuration name) -> loader, in the order first used
     for use_case in use_cases:
         function = use_case["function"]
         transform = settings.function_transform if function in TRANSFORMABLE_FUNCTIONS else "none"
         chosen = []
-        for label, key, setting, available in algorithms:
+        for label, key, setting, available, loader in algorithms:
             try:
                 # the configuration may depend on the number of variables (a variant <name>_<n>d tuned for n variables)
                 names = {n: resolve_config(setting, key, available, function, transform, n)[0] for n in settings.variable_numbers}
+                for name in names.values():
+                    used.setdefault((label, name), loader)
                 if len(set(names.values())) == 1:
                     chosen.append(f"{label}: {next(iter(names.values()))}")
                 else:
@@ -136,7 +144,20 @@ def _configurations(settings: ExperimentGASettings, use_cases: list[dict]) -> li
             except Exception as error:
                 chosen.append(f"{label}: <{error}>")
         lines.append(f"  {use_case['number']:>2} {use_case['title']:<34} (transform {transform}): " + "; ".join(chosen))
-    return lines
+    parameters = []
+    for (label, name), loader in used.items():
+        try:
+            values = loader(name)
+        except Exception as error:
+            parameters.append(f"  {label} '{name}': <{error}>")
+            continue
+        if not values:
+            parameters.append(f"  {label} '{name}': no configuration; the common parameters below are used")
+            continue
+        parameters.append(f"  {label} '{name}':")
+        width = max(len(k) for k in values)
+        parameters += [f"      {k:<{width}} = {_format_value(v)}" for k, v in values.items()]
+    return lines, parameters
 
 
 def build_description(started: datetime.datetime, ended: datetime.datetime | None, status: str, command: str,
@@ -170,9 +191,14 @@ def build_description(started: datetime.datetime, ended: datetime.datetime | Non
                            ("CMA-ES", settings.cmaes_enabled)):
         out.append(f"  {label:<32} {'enabled' if enabled else 'disabled'}")
     out += ["", "CONFIGURATION USED PER FUNCTION (the settings gadapt_config, cmaes_config, scipy_de_config, pygad_*_config; 'auto' chooses per function)",
-            "-" * 100] + _configurations(settings, use_cases)
-    out += ["", "PARAMETERS (all settings; source: given on the command line, or the default of the program)",
-            "-" * 86]
+            "-" * 100]
+    per_function, configuration_parameters = _configurations(settings, use_cases)
+    out += per_function
+    out += ["", "PARAMETERS OF THE CONFIGURATIONS USED (they replace the common parameters below, such as population_size, for that algorithm)",
+            "-" * 100] + configuration_parameters
+    out += ["", "COMMON PARAMETERS (all settings; source: given on the command line, or the default of the program; an algorithm with a",
+            "configuration uses the configuration's values instead)",
+            "-" * 100]
     rows = _parameters(settings, given)
     width = max(len(name) for name, _, _ in rows)
     out += [f"  {name:<{width}} = {value}   [{source}]" for name, value, source in rows]
