@@ -16,7 +16,8 @@ Every other case runs with the algorithm's usual configuration (DEFAULT_CONFIGS)
 A configuration may have a variant tuned for one number of variables, named with the suffix _<n>d (e.g. separable_functions_20d, tuned
 for 20 variables and the budget of 10,000 evaluations per variable). A function with n variables gets that variant instead of the
 configuration, if the algorithm has it, both with "auto" and when the configuration is named (--gadapt_config separable_functions with 20
-variables runs separable_functions_20d); a function with another number of variables keeps the configuration. A variant named explicitly
+variables runs separable_functions_20d). With "auto" the variant is used even if the algorithm has no configuration of the group itself
+(CMA-ES has non_separable_functions_20d but no non_separable_functions); a function with another number of variables keeps the configuration. A variant named explicitly
 (separable_functions_20d) and the path of a .py file are used as they are, for every number of variables.
 
 A function is separable only while its variables are not mixed: with function_transform rotated or shifted_rotated the functions are not
@@ -77,6 +78,11 @@ def resolve_config(setting: str, algorithm: str, available: list[str], function_
     the algorithm has one; this applies to "auto" and to a configuration named in `available` (not to a path or "none").
     """
     if is_auto(setting):
+        group = _group(function_name, effective_transform)
+        if group is not None and number_of_variables is not None:
+            variant = dimension_variant(group[0], number_of_variables)
+            if variant in available:   # also when the algorithm has no configuration of the group itself (CMA-ES: non_separable_functions_20d)
+                return variant, f"auto: {function_name} {group[1]}, and has {int(number_of_variables)} variables"
         name, why = _resolve_auto(algorithm, available, function_name, effective_transform)
     else:
         name, why = setting, f"chosen with the setting ({setting})"
@@ -85,6 +91,17 @@ def resolve_config(setting: str, algorithm: str, available: list[str], function_
     if number_of_variables is not None and dimension_variant(name, number_of_variables) in available:
         return dimension_variant(name, number_of_variables), f"{why}, and has {int(number_of_variables)} variables"
     return name, why
+
+
+def _group(function_name: str, effective_transform: str) -> tuple[str, str] | None:
+    """The configuration of the group of functions the function belongs to (whether the algorithm has it or not), and the reason."""
+    if is_separable(function_name, effective_transform):
+        return SEPARABLE_CONFIG, "is separable"
+    if is_non_separable(function_name, effective_transform):
+        return NON_SEPARABLE_CONFIG, "is not separable"
+    if function_name in SEPARABLE_FUNCTIONS | NON_SEPARABLE_FUNCTIONS:
+        return ROTATED_CONFIG, "is rotated"
+    return None
 
 
 def _resolve_auto(algorithm: str, available: list[str], function_name: str, effective_transform: str) -> tuple[str, str]:
