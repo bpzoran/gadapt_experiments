@@ -29,6 +29,8 @@ from typing import Callable, Optional, Sequence
 
 import numpy as np
 
+from research_experiments.functions.styblinski_tang import STYBLINSKI_TANG_OPTIMUM_X
+
 # function name -> x_base*, the optimum of the original function per variable
 TRANSFORMABLE_FUNCTIONS: dict[str, float] = {
     "sphere_func": 0.0,
@@ -36,7 +38,7 @@ TRANSFORMABLE_FUNCTIONS: dict[str, float] = {
     "ackley_func": 0.0,
     "griewank_func": 0.0,
     "rosenbrock_func": 1.0,
-    "styblinski_tang_func": -2.903534,
+    "styblinski_tang_func": STYBLINSKI_TANG_OPTIMUM_X,  # -2.903534027771...
     "schwefel_1_2_func": 0.0,
     "expanded_schaffer_f6_func": 0.0,
     "high_conditioned_elliptic_func": 0.0,

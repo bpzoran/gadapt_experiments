@@ -397,7 +397,7 @@ functions (use cases 4 5 6 7 8 11 13 14 15 16) have no effect on the cost: with 
 * A transform acts on the `k` active variables only, `g(x) = f_T(x[active])`, so a rotation leaves the inactive variables inactive. The
   instance is therefore that of `k` variables (`functions/transforms/<function>_<k>.npz`).
 * The positions of the active variables are scattered, fixed per function and `n`, and logged.
-* The optimum is that of the `k`-variable function (for Styblinski-Tang, `k` times the optimum per variable).
+* The optimum is that of the `k`-variable function (0 for all of them, Styblinski-Tang included: it has its minimum subtracted).
 * The experiment and file names start with the share (`Inactive80 Shifted Sphere Function (50 Variables, ...)`).
 * Use case 17 has inactive variables of its own and is not changed; Beale, Booth, Himmelblau and the trigonometric use cases run as
   they are. With `n = 2` nothing can be inactive (this is logged).

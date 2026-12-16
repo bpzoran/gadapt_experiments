@@ -94,10 +94,11 @@ def aggregate_convergence(
 # -------- Gap-to-optimum convergence with carried-forward runs ----------------
 GAP_FLOOR = 1e-16
 
-# Known global minima (f*). Styblinski-Tang scales with the number of variables.
+# Known global minima (f*). Styblinski-Tang has its minimum subtracted (functions/styblinski_tang.py), so its f* is 0 too.
 _ZERO_OPTIMUM_FUNCTIONS = ("ackley", "beale", "booth", "expanded_schaffer_f6", "griewank", "high_conditioned_elliptic",
-                           "himmelblau", "levy", "rastrigin", "rosenbrock", "schwefel_1_2", "sphere")
-_STYBLINSKI_TANG_PER_VARIABLE = -39.16616570377142
+                           "himmelblau", "levy", "rastrigin", "rosenbrock", "schwefel_1_2", "sphere", "styblinski")
+# the minimum per variable of the usual Styblinski-Tang function, which results of earlier versions contain (see resolve_optimum)
+_LEGACY_STYBLINSKI_TANG_PER_VARIABLE = -39.16616570377142
 
 
 def known_optimum(experiment_name: str, n_vars: Optional[int] = None) -> Optional[float]:
@@ -107,28 +108,46 @@ def known_optimum(experiment_name: str, n_vars: Optional[int] = None) -> Optiona
     Returns None if the optimum is not known (e.g. the trigonometric use cases).
     """
     name = experiment_name.lower()
-    if n_vars is None:
-        m = re.search(r"(\d+)\s+variables", name)
-        n_vars = int(m.group(1)) if m else None
-    if "styblinski" in name:
-        # only the active variables count (inactive_variables_share)
-        return _STYBLINSKI_TANG_PER_VARIABLE * active_count_from_name(name, n_vars) if n_vars else None
     # the titles in the CSV file names have spaces where the function names have underscores ("Schwefel 1 2 Function")
     if any(f in name.replace(" ", "_") for f in _ZERO_OPTIMUM_FUNCTIONS):
         return 0.0
     return None
 
 
+def _legacy_styblinski_tang_optimum(experiment_name: str, n_vars: Optional[int] = None) -> Optional[float]:
+    """The minimum of the usual Styblinski-Tang function, -39.17 times the number of active variables (None if it is not known)."""
+    name = experiment_name.lower()
+    if n_vars is None:
+        m = re.search(r"(\d+)\s+variables", name)
+        n_vars = int(m.group(1)) if m else None
+    # only the active variables count (inactive_variables_share)
+    return _LEGACY_STYBLINSKI_TANG_PER_VARIABLE * active_count_from_name(name, n_vars) if n_vars else None
+
+
+def _has_negative_value(runs_by_strategy: dict) -> bool:
+    return any(len(r) and min(r) < 0 for runs in runs_by_strategy.values() for r in runs)
+
+
+def _best_observed(runs_by_strategy: dict) -> float:
+    return float(min(min(r) for runs in runs_by_strategy.values() for r in runs if len(r)))
+
+
 def resolve_optimum(experiment_name: str, runs_by_strategy: dict, n_vars: Optional[int] = None) -> Tuple[float, bool]:
     """
     Returns (f*, is_known). For functions without a known optimum, f* falls back to the best
     value observed in any run of any strategy, so the gap is relative to the best found.
+    Styblinski-Tang results with negative values come from earlier versions of the function (without its minimum subtracted) and
+    get that function's minimum, so that old results can still be plotted.
     """
     f_star = known_optimum(experiment_name, n_vars)
+    if f_star is not None and "styblinski" in experiment_name.lower() and _has_negative_value(runs_by_strategy):
+        # results of an earlier version, with the usual Styblinski-Tang function (minimum -39.17 per active variable); the current
+        # one has its minimum subtracted and is never negative
+        f_star = _legacy_styblinski_tang_optimum(experiment_name, n_vars)
+        return (f_star, True) if f_star is not None else (_best_observed(runs_by_strategy), False)
     if f_star is not None:
         return f_star, True
-    best = min(min(r) for runs in runs_by_strategy.values() for r in runs if len(r))
-    return float(best), False
+    return _best_observed(runs_by_strategy), False
 
 
 def aggregate_gap_convergence(
