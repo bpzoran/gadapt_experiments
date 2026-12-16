@@ -20,6 +20,8 @@ Available configurations (the names of the modules of this package):
                           separable_functions (by auto, or when separable_functions is named) when the function has 20 variables (needs gadapt >= 0.6.4)
     non_separable_functions  optimized for the five non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6
                           (use cases 5 7 8 13 14), shifted
+    non_separable_functions_20d  the same functions with 20 variables and 10,000 evaluations per variable; chosen instead of
+                          non_separable_functions (by auto, or when non_separable_functions is named) when the function has 20 variables
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
     inactive_variables    columnar diversity selection of the variables, for Rastrigin with inactive variables (use case 17); only when
                           named, never chosen by auto

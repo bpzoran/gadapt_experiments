@@ -24,6 +24,7 @@ Available configurations (the names of the modules of this package):
     separable_functions_20d  the separable functions (use cases 4 6 11 15 16) with 20 variables and 10,000 evaluations per variable;
                           used instead of separable_functions (by auto, or when it is named) when the function has 20 variables
     non_separable_functions  optimized for the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6 (use cases 5 7 8 13 14)
+                          (it is also used with 20 variables: a search at 20 variables and 10,000 evaluations per variable found nothing better)
     rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11)
 
 Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy (use cases 13-16) were added after the parameters were optimized.

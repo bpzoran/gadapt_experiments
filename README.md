@@ -165,10 +165,12 @@ GeneticAlgorithmExperiments/
 │   │   │   ├── separable_functions.py
 │   │   │   ├── separable_functions_20d.py
 │   │   │   ├── non_separable_functions.py
+│   │   │   ├── non_separable_functions_20d.py
 │   │   │   └── rotated_functions.py
 │   │   ├── cmaes_configs/           # --cmaes_config: population size and sigma of CMA-ES
 │   │   │   ├── separable_functions.py
-│   │   │   └── separable_functions_20d.py
+│   │   │   ├── separable_functions_20d.py
+│   │   │   └── non_separable_functions_20d.py
 │   │   ├── scipy_de_configs/        # --scipy_de_config: population, strategy, mutation and recombination of SciPy DE
 │   │   │   ├── all_functions.py
 │   │   │   ├── separable_functions.py
@@ -180,11 +182,13 @@ GeneticAlgorithmExperiments/
 │   │   │   ├── separable_functions.py
 │   │   │   ├── separable_functions_20d.py
 │   │   │   ├── non_separable_functions.py
+│   │   │   ├── non_separable_functions_20d.py
 │   │   │   └── rotated_functions.py
 │   │   └── pygad_adaptive_configs/  # --pygad_adaptive_config: the same for PyGAD with adaptive mutation
 │   │       ├── separable_functions.py
 │   │       ├── separable_functions_20d.py
 │   │       ├── non_separable_functions.py
+│   │       ├── non_separable_functions_20d.py
 │   │       └── rotated_functions.py
 │   └── utils/                       # Logging, CSV, plotting utilities, the run description (run_description.py)
 │       ├── exp_logging.py
@@ -422,9 +426,11 @@ shifted functions): it gets the `rotated_functions` configuration of the algorit
 has none and uses the common settings). The rotated configuration of SciPy DE was optimized for the first six scalable functions only (use
 cases 4 5 6 7 8 11) and is applied to High-Conditioned Elliptic, Levy, Schwefel 1.2 and Expanded Schaffer F6 too. A configuration named
 explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions. With exactly 20 variables a separable function that is not
-rotated gets `separable_functions_20d` instead of `separable_functions`, where the algorithm has it, both with `auto` and when
-`separable_functions` is named (`--gadapt_config separable_functions`); name `separable_functions_20d` or give a path to fix the configuration
-for every number of variables (all five algorithms have a 20-variable variant; see
+rotated gets `separable_functions_20d` instead of `separable_functions`, where the algorithm has it, and a non-separable one
+`non_separable_functions_20d` instead of `non_separable_functions`, both with `auto` and when the configuration is named
+(`--gadapt_config separable_functions`); name the `_20d` variant or give a path to fix the configuration for every number of variables.
+All five algorithms have `separable_functions_20d`; all but SciPy DE have `non_separable_functions_20d`, and with `auto` CMA-ES gets it
+although it has no `non_separable_functions` (see
 [Configurations for 20 variables](#configurations-for-20-variables)). The configuration chosen is logged
 for each function and algorithm. The separable configurations of CMA-ES and SciPy DE were optimized for Sphere, Rastrigin and Styblinski-Tang
 only (see below); they are applied to High-Conditioned Elliptic and Levy too, which were added later.
@@ -485,8 +491,8 @@ other budgets or numbers of variables.
 
 The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables and the CEC standard budget of
 10,000 evaluations per variable (200,000 evaluations) every algorithm has its own `<name>_20d` configuration, which `auto` chooses when a
-function runs with 20 variables (for any other number of variables `auto` keeps `<name>`). So far only the separable functions have one:
-`separable_functions_20d`, tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
+function runs with 20 variables (for any other number of variables `auto` keeps `<name>`). So far the separable and the non-separable
+functions (not rotated) have one. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
 16). At this budget nearly every good configuration reaches the 1e-8 floor of the gap, so they were tuned and validated with a
 fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts as a gap of 1e-8 x t / B (a mean log10 gap of -9 is
 "solved in 10 % of the budget"); a run that does not keeps its final gap. Validated on fresh seeds with 10 runs per function:
@@ -510,9 +516,31 @@ details. To run the separable functions with them:
       --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
 ```
 
+`non_separable_functions_20d` was tuned the same way for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, shifted (use
+cases 5 7 8 13 14). No algorithm solves Expanded Schaffer F6 at this budget, and only CMA-ES solves Rosenbrock (GAdapt gets to about 1e-6).
+Validated on fresh seeds with 10 runs per function:
+
+| Algorithm | `non_separable_functions_20d` | Mean log10 gap: baseline / `non_separable_functions` -> `non_separable_functions_20d` |
+|-----------|-------------------------------|------|
+| GAdapt (diversity mutation) | population 30, elite 88 %, 9 parents, `adaptive_step` with a random share of 0.024 and a first step of 0.18, saturation reset after 33 generations | -2.17 / -5.55 -> **-6.21** (the gain over `non_separable_functions` is on Griewank only: weak evidence) |
+| SciPy DE | none: the search found nothing better than `non_separable_functions`, which `auto` keeps using | -6.59 / -6.64 -> -6.72 (2 functions better, 3 worse) |
+| CMA-ES | population 8, sigma 0.3997 | -7.26 / - -> **-7.58** (4 functions better, Expanded Schaffer F6 worse; the defaults of the cmaes package, population 12, reached -7.56) |
+| PyGAD, random mutation | population 94, elite 75 %, parents 61 %, blend alpha 0.65, mutation probability 0.0061 | -1.09 / -4.92 -> **-5.51** |
+| PyGAD, adaptive mutation | population 31, elite 76 %, parents 59 %, blend alpha 0.84, mutation probabilities (0.030, 0.0032) | -0.73 / -4.22 -> **-4.77** (solves Schwefel 1.2, which `non_separable_functions` does not, but is worse on Rosenbrock and Griewank) |
+
+The tuned GAdapt and PyGAD configurations were better than their baselines on all 5 functions (Wilcoxon p = 0.0625). On Griewank a run
+either reaches 1e-8 or stops in a local minimum near 0.01, so with 10 runs its mean depends on a few runs. To run the non-separable
+functions with them:
+
+```bash
+./run --usecase 5 7 8 13 14 --variable_numbers 20 --function_transform shifted \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 10000 \
+      --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
+```
+
 ### CMA-ES configurations
 
-Without a configuration (`--cmaes_config none`) CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3); with the default `auto` it does so for every function except the separable ones. `--cmaes_config` (run files: `CMAES_CONFIG`)
+Without a configuration (`--cmaes_config none`) CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3); with the default `auto` it does so for every function except the separable ones and, with 20 variables, the non-separable ones. `--cmaes_config` (run files: `CMAES_CONFIG`)
 replaces these two settings for CMA-ES only with the values of a configuration. Unlike a GAdapt configuration it does not name the functions
 to run; `USE_CASES` / `--usecase` do.
 
