@@ -425,10 +425,12 @@ rotated` or `shifted_rotated`) is not separable any more, so it does not get the
 shifted functions): it gets the `rotated_functions` configuration of the algorithm (GAdapt, SciPy DE and both PyGAD strategies have one; CMA-ES
 has none and uses the common settings). The rotated configuration of SciPy DE was optimized for the first six scalable functions only (use
 cases 4 5 6 7 8 11) and is applied to High-Conditioned Elliptic, Levy, Schwefel 1.2 and Expanded Schaffer F6 too. A configuration named
-explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions. With exactly 20 variables a separable function that is not
-rotated gets `separable_functions_20d` instead of `separable_functions`, where the algorithm has it, and a non-separable one
-`non_separable_functions_20d` instead of `non_separable_functions`, both with `auto` and when the configuration is named
-(`--gadapt_config separable_functions`); name the `_20d` variant or give a path to fix the configuration for every number of variables.
+explicitly (`--gadapt_config rotated_functions`, a path, `none`) is used for all the functions. A function with n variables gets the variant of the configuration
+for its number of variables, the module `<name>_<n>d` (`separable_functions_20d` with 20 variables, `separable_functions_50d` with 50, ...),
+where the algorithm has it, and the module without a number of variables (`separable_functions`, `non_separable_functions`, ...)
+where it does not; both with `auto` and when the configuration is named (`--gadapt_config separable_functions`). To add a variant, add
+the module `<name>_<n>d.py` to the configuration package of the algorithm. Name a variant (`separable_functions_20d`) or give a path to
+fix the configuration for every number of variables.
 All five algorithms have `separable_functions_20d`; all but SciPy DE have `non_separable_functions_20d`, and with `auto` CMA-ES gets it
 although it has no `non_separable_functions` (see
 [Configurations for 20 variables](#configurations-for-20-variables)). The configuration chosen is logged
@@ -491,7 +493,7 @@ other budgets or numbers of variables.
 
 The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables and the CEC standard budget of
 10,000 evaluations per variable (200,000 evaluations) every algorithm has its own `<name>_20d` configuration, which `auto` chooses when a
-function runs with 20 variables (for any other number of variables `auto` keeps `<name>`). So far the separable and the non-separable
+function runs with 20 variables (any number of variables works the same way: `<name>_<n>d` where it exists, otherwise `<name>`). So far the separable and the non-separable
 functions (not rotated) have one. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
 16). At this budget nearly every good configuration reaches the 1e-8 floor of the gap, so they were tuned and validated with a
 fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts as a gap of 1e-8 x t / B (a mean log10 gap of -9 is
