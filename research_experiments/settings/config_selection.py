@@ -5,8 +5,8 @@ The settings --gadapt_config, --cmaes_config, --scipy_de_config, --pygad_random_
 "auto" (the default). With "auto" the configuration is chosen for every function separately, and each of these is used only if the algorithm
 has it:
 
-    separable_functions      a SEPARABLE function (Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy, Rastrigin with
-                             inactive variables) that is not rotated
+    separable_functions      a SEPARABLE function (Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy) that is not
+                             rotated
     non_separable_functions  a non-separable scalable function (Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6) that is not
                              rotated (GAdapt, SciPy DE and PyGAD have one; CMA-ES does not)
     rotated_functions        any of these ten functions that is rotated (GAdapt, SciPy DE and PyGAD have one; CMA-ES does not)
@@ -33,11 +33,9 @@ SEPARABLE_CONFIG = "separable_functions"
 NON_SEPARABLE_CONFIG = "non_separable_functions"
 ROTATED_CONFIG = "rotated_functions"
 
-# the cost functions (by __name__) of the separable use cases: 4 Sphere, 6 Rastrigin, 11 Styblinski-Tang, 15 High-Conditioned Elliptic, 16 Levy,
-# 17 Rastrigin with inactive variables
+# the cost functions (by __name__) of the separable use cases: 4 Sphere, 6 Rastrigin, 11 Styblinski-Tang, 15 High-Conditioned Elliptic, 16 Levy
 SEPARABLE_FUNCTIONS = frozenset({
     "sphere_func", "rastrigin_func", "styblinski_tang_func", "high_conditioned_elliptic_func", "levy_func",
-    "rastrigin_inactive_func",
 })
 
 # the cost functions (by __name__) of the non-separable scalable use cases: 5 Rosenbrock, 7 Ackley, 8 Griewank, 13 Schwefel 1.2, 14 Expanded Schaffer F6

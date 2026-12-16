@@ -178,7 +178,6 @@ def build_description(started: datetime.datetime, ended: datetime.datetime | Non
             + (f" (from {use_case_source})" if use_case_source else (" (all the enabled ones)" if settings.use_cases is None else " (settings)"))]
     out += [f"  {u['number']:>2} {u['title']:<34} {u['function']}" for u in use_cases]
     out += [f"Variable numbers: {_format_value(settings.variable_numbers)}; function transform: {settings.function_transform}; "
-            f"share of inactive variables: {settings.inactive_variables_share:g}; "
             f"runs per strategy: {settings.num_runs}"]
     if settings.budget_mode != "generations":
         out.append("Evaluation budget: " + ", ".join(f"{n} variables: {settings.get_evaluation_budget(n)}" for n in settings.variable_numbers))

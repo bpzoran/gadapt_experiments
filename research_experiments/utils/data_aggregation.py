@@ -3,8 +3,6 @@ from typing import Optional, List, Tuple, Callable
 
 import numpy as np
 
-from research_experiments.functions.inactive import active_count_from_name
-
 
 def _bootstrap_ci(
     x: np.ndarray,
@@ -115,13 +113,12 @@ def known_optimum(experiment_name: str, n_vars: Optional[int] = None) -> Optiona
 
 
 def _legacy_styblinski_tang_optimum(experiment_name: str, n_vars: Optional[int] = None) -> Optional[float]:
-    """The minimum of the usual Styblinski-Tang function, -39.17 times the number of active variables (None if it is not known)."""
+    """The minimum of the usual Styblinski-Tang function, -39.17 times the number of variables (None if it is not known)."""
     name = experiment_name.lower()
     if n_vars is None:
         m = re.search(r"(\d+)\s+variables", name)
         n_vars = int(m.group(1)) if m else None
-    # only the active variables count (inactive_variables_share)
-    return _LEGACY_STYBLINSKI_TANG_PER_VARIABLE * active_count_from_name(name, n_vars) if n_vars else None
+    return _LEGACY_STYBLINSKI_TANG_PER_VARIABLE * n_vars if n_vars else None
 
 
 def _has_negative_value(runs_by_strategy: dict) -> bool:
@@ -141,7 +138,7 @@ def resolve_optimum(experiment_name: str, runs_by_strategy: dict, n_vars: Option
     """
     f_star = known_optimum(experiment_name, n_vars)
     if f_star is not None and "styblinski" in experiment_name.lower() and _has_negative_value(runs_by_strategy):
-        # results of an earlier version, with the usual Styblinski-Tang function (minimum -39.17 per active variable); the current
+        # results of an earlier version, with the usual Styblinski-Tang function (minimum -39.17 per variable); the current
         # one has its minimum subtracted and is never negative
         f_star = _legacy_styblinski_tang_optimum(experiment_name, n_vars)
         return (f_star, True) if f_star is not None else (_best_observed(runs_by_strategy), False)

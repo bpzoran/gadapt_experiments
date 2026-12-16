@@ -77,15 +77,11 @@ def run_experiment(experiment: Callable) -> None:
     parser.add_argument("--function_transform", type=str, choices=FUNCTION_TRANSFORMS,
                         help="Transformation of the scalable benchmark functions (Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic, Levy, "
                              "Styblinski-Tang): none (default), shifted, rotated or shifted_rotated. The other use cases are not transformed")
-    parser.add_argument("--inactive_variables_share", type=float,
-                        help="Share of the variables of the scalable benchmark functions (those of --function_transform) that have no effect "
-                             "on the cost, e.g. 0.8: a fifth of the variables, at least 2, are active. 0 (default): all variables are active. "
-                             "The configurations and the evaluation budget do not change")
     parser.add_argument("--gadapt_config", type=str,
                         help="Configuration of GAdapt with diversity mutation: the name of a module of research_experiments/settings/"
                              "gadapt_configs (all_functions, separable_functions, non_separable_functions or rotated_functions), the path of a .py file that defines "
                              "GADAPT_PARAMETERS, or auto (the default: separable_functions for the separable functions Sphere, Rastrigin, "
-                             "Styblinski-Tang, High-Conditioned Elliptic, Levy and Rastrigin with inactive variables and non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 "
+                             "Styblinski-Tang, High-Conditioned Elliptic and Levy and non_separable_functions for Rosenbrock, Ackley, Griewank, Schwefel 1.2 "
                              "and Expanded Schaffer F6, unless they are rotated, rotated_functions for the rotated functions, all_functions for the others). "
                              "It replaces the common population size, elitism and mutation percentages for that strategy")
     parser.add_argument("--cmaes_config", type=str,
@@ -148,7 +144,6 @@ def run_experiment(experiment: Callable) -> None:
     if args.pygad_random_config is not None: app_settings.pygad_random_config = args.pygad_random_config
     if args.pygad_adaptive_config is not None: app_settings.pygad_adaptive_config = args.pygad_adaptive_config
     if args.function_transform is not None: app_settings.function_transform = args.function_transform
-    if args.inactive_variables_share is not None: app_settings.inactive_variables_share = args.inactive_variables_share
     if args.cmaes_center_start is not None: app_settings.cmaes_center_start = args.cmaes_center_start
     
     if args.percentage_of_mutation_candidate_solutions is not None: app_settings.percentage_of_mutation_candidate_solutions = args.percentage_of_mutation_candidate_solutions

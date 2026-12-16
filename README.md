@@ -84,7 +84,6 @@ The functions are standard test functions from the optimization literature. They
 | 14 | Expanded Schaffer F6 | Multimodal and non-separable: neighbouring variables are coupled in a rugged landscape of ring-shaped local minima. Tests global search when the problem cannot be split into one-variable problems |
 | 15 | High-Conditioned Elliptic | Unimodal and separable, but ill-conditioned (the scale of the axes grows from 1 to 10^6). The separable counterpart of Schwefel 1.2: it separates badly scaled axes from interacting variables |
 | 16 | Levy | Multimodal and separable, with irregular local minima; its optimum (all variables 1) is not at the centre of the search box |
-| 17 | Rastrigin with inactive variables | Only 20 % of the variables (scattered, fixed for each number of variables) affect the cost; the rest have no effect. Tests whether an algorithm can concentrate on the variables that matter |
 | 9 | Beale | Continuous, unimodal, with steep peripheral peaks and a broad flat basin around the global minimum (two variables) |
 | 10 | Himmelblau | Multimodal with four global minima. Tests whether an algorithm consistently converges to any of them (two variables) |
 | 12 | Booth | A simple convex function with a single global minimum. A baseline to verify correct convergence in low dimensions (two variables) |
@@ -148,7 +147,6 @@ GeneticAlgorithmExperiments/
 │   ├── use_case_14_expanded_schaffer_f6_function.py
 │   ├── use_case_15_high_conditioned_elliptic_function.py
 │   ├── use_case_16_levy_function.py
-│   ├── use_case_17_rastrigin_inactive_function.py
 │   ├── functions/                   # Benchmark objective functions
 │   ├── plugins/                     # PyGAD plugins (blend crossover, roulette wheel selection)
 │   ├── runners/                     # Experiment runners & CLI argument parsing
@@ -307,9 +305,6 @@ their own values for some of them, see [Default Configuration](#default-configur
 | `--seed` | not set | If set, run `i` of every strategy uses seed `seed + i` (`random`, `numpy.random`, SciPy DE `rng`, CMA-ES). Unset: unseeded runs |
 | `--workers` | `1` | Number of worker processes that execute the runs of a strategy in parallel; `1` runs them one after another, `0` uses one process per CPU (see [Parallel runs](#parallel-runs)) |
 
-> **Inactive variables.** `--inactive_variables_share` (default `0`) is the share of the variables that have no effect on the cost, see
-> [Inactive variables in all functions](#inactive-variables-in-all-functions).
-
 > **Removed option.** `--mutation_ratio` no longer exists: the mutation probabilities of the PyGAD strategies are set directly with `--pygad_random_mutation_probability` and `--pygad_adaptive_mutation_probabilities`. Passing it prints a warning.
 >
 > **Renamed options.** Since GAdapt 0.5.0 uses the terms *candidate solution* and *decision variable* (formerly *chromosome* and *gene*),
@@ -375,7 +370,7 @@ python research_experiment.py --budget_mode evaluations_per_variable --evaluatio
 ### Shifted and rotated functions
 
 `--function_transform none|shifted|rotated|shifted_rotated` (default `none`, i.e. the original functions) optimises
-`f_T(x) = f(R (x - o) + x_base*)` for Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, Styblinski-Tang, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic, Levy and Rastrigin with inactive variables (a rotation mixes the variables, so then all of them affect the cost), where `o` is the shifted
+`f_T(x) = f(R (x - o) + x_base*)` for Sphere, Rastrigin, Ackley, Griewank, Rosenbrock, Styblinski-Tang, Schwefel 1.2, Expanded Schaffer F6, High-Conditioned Elliptic and Levy, where `o` is the shifted
 optimum (random, in the central 60% of the bounds), `R` a random rotation (determinant +1) and `x_base*` the optimum of the original
 function, so the optimum value `f*` is unchanged. `shifted` uses `R = I`; `rotated` uses `o = x_base*` (the optimum stays where it
 was). Beale, Booth, Himmelblau and the trigonometric use cases are not transformed (this is logged and they run as they are).
@@ -386,26 +381,6 @@ and run. The transform is part of the experiment and file names (`Shifted Rotate
 `Function transform` column is added to the summary CSVs (`function_transform` in `run_stats_*.csv` and `per_run_min_fitness.csv`).
 Note that the Sphere is rotation-invariant, so `rotated` Sphere is the same function as the original one.
 
-### Inactive variables in all functions
-
-`--inactive_variables_share s` (default `0`, i.e. all variables are active) makes a share `s` of the variables of the ten scalable
-functions (use cases 4 5 6 7 8 11 13 14 15 16) have no effect on the cost: with `n` variables, `k = round((1 - s) n)` of them (at least
-2) are active, so `0.8` gives 10 active variables out of 50.
-
-```bash
-./run --inactive_variables_share 0.8 --function_transform shifted
-```
-
-* The configurations are chosen as without the setting (`auto` goes by the function and its transform), and so is the evaluation budget
-  (it follows `n`, not `k`). No configuration was tuned for these problems.
-* A transform acts on the `k` active variables only, `g(x) = f_T(x[active])`, so a rotation leaves the inactive variables inactive. The
-  instance is therefore that of `k` variables (`functions/transforms/<function>_<k>.npz`).
-* The positions of the active variables are scattered, fixed per function and `n`, and logged.
-* The optimum is that of the `k`-variable function (0 for all of them, Styblinski-Tang included: it has its minimum subtracted).
-* The experiment and file names start with the share (`Inactive80 Shifted Sphere Function (50 Variables, ...)`).
-* Use case 17 has inactive variables of its own and is not changed; Beale, Booth, Himmelblau and the trigonometric use cases run as
-  they are. With `n = 2` nothing can be inactive (this is logged).
-
 ### GAdapt configurations
 
 The parameters of GAdapt with diversity mutation are not set in the code but in a configuration file, which the run files (`run`,
@@ -415,7 +390,7 @@ configuration can be combined with any functions.
 
 **Automatic choice per function (`auto`, the default of all five algorithms).** The settings `--gadapt_config`, `--cmaes_config` and
 `--scipy_de_config`, `--pygad_random_config` and `--pygad_adaptive_config` default to `auto`: every function gets its own configuration. A **separable** function - Sphere, Rastrigin,
-Styblinski-Tang, High-Conditioned Elliptic, Levy and Rastrigin with inactive variables (use cases 4 6 11 15 16 17) - runs with the `separable_functions` configuration of the
+Styblinski-Tang, High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16) - runs with the `separable_functions` configuration of the
 algorithm, if the algorithm has one (all five have one). A **non-separable** function - Rosenbrock, Ackley, Griewank,
 Schwefel 1.2 and Expanded Schaffer F6 (use cases 5 7 8 13 14) - runs with the `non_separable_functions` configuration, if the algorithm has
 one: GAdapt, SciPy DE and the two PyGAD strategies have one (the tuning of CMA-ES for these functions found nothing better than the common
@@ -443,10 +418,6 @@ only (see below); they are applied to High-Conditioned Elliptic and Levy too, wh
 | `separable_functions` | the separable functions: Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16) | shifted functions, 50 variables, 800 evaluations per variable: mean log10 gap -1.11 (defaults) -> -7.38 (the previous configuration: -6.26, mostly worse on Rastrigin); better than the defaults on all 5 functions |
 | `non_separable_functions` | the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6 (use cases 5 7 8 13 14) | shifted functions, 50 variables, 800 evaluations per variable, 30 runs per function: mean log10 gap +0.49 (defaults) -> -2.40 (the previous configuration, the parameters of `all_functions`: -1.81); better on Rosenbrock and Schwefel 1.2, worse on Expanded Schaffer F6; needs gadapt >= 0.6.2 (`adaptive_step`) |
 | `rotated_functions` | the shifted and rotated functions, the ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16) | shifted and rotated functions (`--function_transform shifted_rotated`), 50 variables, 800 evaluations per variable, 30 runs per function: mean log10 gap +1.76 (defaults) -> -0.47 (the previous configuration: +0.29). It is PyGAD's tuned rotated configuration written as GAdapt options, with BLX crossover and `parent_pool="evaluated"` (parents chosen among all the evaluated candidate solutions, as PyGAD does); better on 3 functions (Ackley, Schwefel 1.2, Levy), worse on 4 (Griewank, Styblinski-Tang, Expanded Schaffer F6, High-Conditioned Elliptic); needs gadapt >= 0.6.1 (`parent_pool`) |
-| `inactive_variables` (never chosen by `auto`) | not optimized: GAdapt's defaults with columnar diversity selection of one variable per candidate solution, for Rastrigin with inactive variables (use case 17) | shifted, 50 variables, 30 runs, median cost at 4,000 / 40,000 evaluations: 2.8 / 0.023, against 5.7 / 0.15 for its control `inactive_variables_random` (the same with random selection of the variables) |
-
-On use case 17, columnar diversity selection helps against random selection with the same settings, but the tuned configurations, which do not
-use it, are far better at 40,000 evaluations (median cost: `separable_functions`, which `auto` chooses, 6.5e-6; `all_functions` 1e-8 or less).
 
 (`non_separable_functions` mutates the variables by GAdapt's `adaptive_step` with a small random share, `adaptive_step_random_probability` 0.06.
 The share only works together with the other values: with them unchanged, the default share of 0.25 was far worse. The details are in the file.)
@@ -682,7 +653,6 @@ Use cases 4–16 are the thirteen benchmark functions of the experiment, see [Be
 | 6 | Rastrigin | 12 | Booth |
 | 13 | Schwefel 1.2 | 14 | Expanded Schaffer F6 |
 | 15 | High-Conditioned Elliptic | 16 | Levy |
-| 17 | Rastrigin with inactive variables | | |
 
 ## Examples
 

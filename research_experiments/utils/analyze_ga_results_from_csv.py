@@ -178,13 +178,12 @@ REPORT_METRICS = ["adjusted_fitness_improvement_%", "aucc_improvement_%", "stabi
 # not counted with the non-separable functions either (as in settings/config_selection.py): it appears only in the summary tables.
 SEPARABLE_BENCHMARKS = frozenset({
     "Sphere Function", "Rastrigin Function", "Styblinski Tang Function", "High Conditioned Elliptic Function", "Levy Function",
-    "Rastrigin Inactive Function",
 })
 NON_SEPARABLE_BENCHMARKS = frozenset({
     "Rosenbrock Function", "Ackley Function", "Griewank Function", "Schwefel 1 2 Function", "Expanded Schaffer F6 Function",
     "Beale Function", "Himmelblau Function", "Booth Function",
 })
-_TRANSFORM_PREFIX = r"^(?:(?:inactive[\d.]+|shifted|rotated)\s+)+"
+_TRANSFORM_PREFIX = r"^(?:(?:shifted|rotated)\s+)+"
 
 
 def function_group(experiment: str) -> str | None:
@@ -365,7 +364,7 @@ def generate_results(input_path: str, outdir: str):
         "Sphere Function", "Rosenbrock Function", "Ackley Function", "Rastrigin Function",
         "Griewank Function", "Beale Function", "Himmelblau Function", "Booth Function",
         "Styblinski Tang Function", "Schwefel 1 2 Function", "Expanded Schaffer F6 Function",
-        "High Conditioned Elliptic Function", "Levy Function", "Rastrigin Inactive Function"
+        "High Conditioned Elliptic Function", "Levy Function"
     ]
     custom_funcs = [
         "Highly Coupled Trigonometric Function",
@@ -373,9 +372,9 @@ def generate_results(input_path: str, outdir: str):
         "Separated Trig Arithmetic Function"
     ]
 
-    # function_transform and inactive_variables_share prefix the names ("Shifted Sphere Function", "Inactive80 Sphere Function"), so the
+    # function_transform prefixes the names ("Shifted Sphere Function", "Shifted Rotated Sphere Function"), so the
     # prefix is dropped before a function is classified as standard or custom
-    base_names = rel_all["experiment"].str.replace(r"^(?:(?:inactive[\d.]+|shifted|rotated)\s+)+", "", case=False, regex=True)
+    base_names = rel_all["experiment"].str.replace(_TRANSFORM_PREFIX, "", case=False, regex=True)
 
     rel_std = rel_all[base_names.isin(standard_funcs)]
     std_agg = (rel_std.groupby(["number_of_variables", "saturation", "compare_to"])[
@@ -450,7 +449,7 @@ def generate_results(input_path: str, outdir: str):
     # Word report
     # Charts (no seaborn; one chart per figure)
     try:
-        base_df = df["experiment"].str.replace(r"^(?:(?:inactive[\d.]+|shifted|rotated)\s+)+", "", case=False, regex=True)
+        base_df = df["experiment"].str.replace(_TRANSFORM_PREFIX, "", case=False, regex=True)
         save_standard_plots(std_agg, outdir, source=df[base_df.isin(standard_funcs)])
         save_custom_plots(cust_agg, outdir, source=df[base_df.isin(custom_funcs)])
     except Exception as e:
