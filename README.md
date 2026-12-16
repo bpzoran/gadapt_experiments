@@ -738,7 +738,7 @@ results/
 └── <timestamp>/             # One run session
     ├── experiment_description.txt   # What was run: command, functions, start/end time, all parameters
     ├── output/              # Reports and aggregated results
-    │   ├── GA_comparison_AFI_REC_AUCC.docx
+    │   ├── GA_strategy_comparison_report.docx
     │   ├── rel_improvements_*.csv
     │   ├── significance_wilcoxon_per_function_dim.csv
     │   ├── significance_friedman_omnibus.csv
@@ -805,8 +805,12 @@ and more than six numbers of variables of one function are split over several co
 
 ### Statistical Significance
 
-The generated report `output/GA_comparison_AFI_REC_AUCC.docx` includes a
-**Statistical Significance Testing** section covering:
+The generated report `output/GA_strategy_comparison_report.docx` gives AFI, AUCC Δ% and SD Δ%
+of Diversity mutation against each baseline in separate tables for the separable and the non-separable
+functions, and in summary tables for all the standard functions together, each per number of variables
+and for all numbers of variables. Rotated functions are not separable any more, so they appear only in
+the summary tables; when only rotated functions were run, the report has only the summary tables.
+It also includes a **Statistical Significance Testing** section covering:
 
 - **Wilcoxon signed-rank test per function and dimensionality** — paired per-run
   comparison of Diversity mutation against each baseline, matched by run index, run

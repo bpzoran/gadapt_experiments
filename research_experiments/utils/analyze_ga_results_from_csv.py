@@ -21,12 +21,13 @@ Outputs (written to --outdir):
 - rel_improvements_overall_AFI.csv
 - rel_improvements_standard_by_dim_sat_AFI.csv
 - rel_improvements_custom_by_sat_AFI.csv
-- GA_comparison_AFI_REC_AUCC.docx (requires python-docx)
+- GA_strategy_comparison_report.docx (requires python-docx): AFI, AUCC and SD Δ% for separable, non-separable and all
+  standard functions, per number of variables and in total
 
 Usage:
     python analyze_ga_results_from_csv.py --input _final_results_merged.csv --outdir outputs
 """
-import argparse, os, sys
+import argparse, os, re, sys
 import math
 
 import numpy as np
@@ -170,7 +171,66 @@ def save_custom_plots(cust_agg, outdir, source=None):
                    title=title, xlabel="Saturation (no-improvement generations)", ylabel=label, outpath=outpath,
                    runs=runs_note(source))
 
-def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, friedman_result=None):
+REPORT_FILENAME = "GA_strategy_comparison_report.docx"
+REPORT_METRICS = ["adjusted_fitness_improvement_%", "aucc_improvement_%", "stability_delta_SD"]
+
+# The standard benchmarks by separability, as they are defined (not transformed). A rotated function is not separable any more, and is
+# not counted with the non-separable functions either (as in settings/config_selection.py): it appears only in the summary tables.
+SEPARABLE_BENCHMARKS = frozenset({
+    "Sphere Function", "Rastrigin Function", "Styblinski Tang Function", "High Conditioned Elliptic Function", "Levy Function",
+    "Rastrigin Inactive Function",
+})
+NON_SEPARABLE_BENCHMARKS = frozenset({
+    "Rosenbrock Function", "Ackley Function", "Griewank Function", "Schwefel 1 2 Function", "Expanded Schaffer F6 Function",
+    "Beale Function", "Himmelblau Function", "Booth Function",
+})
+_TRANSFORM_PREFIX = r"^(?:(?:inactive[\d.]+|shifted|rotated)\s+)+"
+
+
+def function_group(experiment: str) -> str | None:
+    """"separable", "non-separable" or "rotated" for a standard benchmark (by its experiment name), None for any other function."""
+    match = re.match(_TRANSFORM_PREFIX, experiment, flags=re.IGNORECASE)
+    prefix = match.group(0) if match else ""
+    base = experiment[len(prefix):]
+    if base not in SEPARABLE_BENCHMARKS and base not in NON_SEPARABLE_BENCHMARKS:
+        return None
+    if "rotated" in prefix.lower():
+        return "rotated"
+    return "separable" if base in SEPARABLE_BENCHMARKS else "non-separable"
+
+
+def _add_metric_table(doc, df, with_saturation):
+    """One row per compared strategy (and saturation): AFI, AUCC Δ% and SD Δ%."""
+    cols = ["Compared To"] + (["Saturation"] if with_saturation else []) + ["AFI (%)", "AUCC Δ%", "SD Δ%"]
+    t = doc.add_table(rows=1, cols=len(cols))
+    t.style = "Table Grid"
+    for cell, name in zip(t.rows[0].cells, cols):
+        cell.text = name
+    for _, r in df.iterrows():
+        values = [str(r["compare_to"])] + ([str(int(r["saturation"]))] if with_saturation else []) + [
+            f"{r['adjusted_fitness_improvement_%']:.2f}", f"{r['aucc_improvement_%']:.2f}", f"{r['stability_delta_SD']:.4f}"]
+        for cell, value in zip(t.add_row().cells, values):
+            cell.text = value
+
+
+def _add_group_section(doc, title, intro, rel):
+    """Tables of one group of functions: one per number of variables (by saturation) and one for all numbers of variables together."""
+    doc.add_heading(title, level=2)
+    if intro:
+        doc.add_paragraph(intro)
+    functions = sorted(rel["experiment"].unique())
+    doc.add_paragraph(f"Functions ({len(functions)}): " + ", ".join(functions) + ".")
+    for nvars in sorted(int(n) for n in rel["number_of_variables"].dropna().unique()):
+        sub = (rel[rel["number_of_variables"] == nvars].groupby(["compare_to", "saturation"])[REPORT_METRICS]
+               .mean().reset_index().sort_values(["compare_to", "saturation"]))
+        doc.add_heading(f"{nvars} variables", level=3)
+        _add_metric_table(doc, sub, with_saturation=True)
+    total = rel.groupby("compare_to")[REPORT_METRICS].mean().reset_index().sort_values("compare_to")
+    doc.add_heading("All numbers of variables", level=3)
+    _add_metric_table(doc, total, with_saturation=False)
+
+
+def write_word_report(overall_df, rel_std, cust_agg, outpath, wilcoxon_df=None, friedman_result=None):
     try:
         from docx import Document
     except ImportError:
@@ -178,58 +238,38 @@ def write_word_report(overall_df, std_agg, cust_agg, outpath, wilcoxon_df=None, 
         return
 
     doc = Document()
-    doc.add_heading("GA Strategy Comparison with AFI (Adjusted Fitness), Corrected REC & AUCC", level=1)
+    doc.add_heading("GA Strategy Comparison: Diversity Mutation vs Baselines", level=1)
     doc.add_paragraph(
-        "AFI accounts for the improvement margin from first-generation average fitness down to the diversity minimum. "
-        "REC is treated as a minimization metric (lower REC = faster early convergence); positive REC Δ% indicates "
-        "Diversity converges earlier. AUCC is lower-is-better. Stability is SD Δ% - positive SD Δ% indicates lower standard deviation of the diversity mutation, which means the higher fitness stability."
+        "AFI (Adjusted Fitness Improvement) accounts for the improvement margin from first-generation average fitness down to the "
+        "diversity minimum; positive AFI means Diversity mutation reaches a better minimum. AUCC Δ% compares the areas under the "
+        "convergence curves (lower AUCC is better); positive AUCC Δ% means Diversity mutation converges faster. Stability is SD Δ%: "
+        "positive SD Δ% indicates a lower standard deviation of the diversity mutation, which means higher fitness stability. "
+        "Metrics are averaged over the functions (and saturation values) of each table."
     )
 
     # Overall
     doc.add_heading("Overall (all functions, all settings)", level=2)
-    t = doc.add_table(rows=1, cols=5)
-    hdr = t.rows[0].cells
-    hdr[0].text = "Compared To"; hdr[1].text = "AFI (%)"; hdr[2].text = "AUCC Δ%"; hdr[3].text = "REC Δ%"; hdr[4].text = "SD Δ%"
-    for _, r in overall_df.iterrows():
-        rw = t.add_row().cells
-        rw[0].text = str(r["compare_to"])
-        rw[1].text = f"{r['adjusted_fitness_improvement_%']:.2f}"
-        rw[2].text = f"{r['aucc_improvement_%']:.2f}"
-        rw[3].text = f"{r['rec_improvement_%']:.2f}"
-        rw[4].text = f"{r['stability_delta_SD']:.4f}"
+    _add_metric_table(doc, overall_df, with_saturation=False)
 
-    # Standard Benchmarks (by dimension & saturation)
-    doc.add_heading("Standard Benchmarks (by dimension & saturation)", level=2)
-    for nvars in sorted(int(n) for n in std_agg["number_of_variables"].dropna().unique()):  # every number of variables that was run
-        sub = std_agg[std_agg["number_of_variables"]==nvars]
-        doc.add_heading(f"{nvars} variables", level=3)
-        if sub.empty:
-            doc.add_paragraph("No data."); continue
-        t = doc.add_table(rows=1, cols=6)
-        hdr = t.rows[0].cells
-        hdr[0].text = "Compared To"; hdr[1].text = "Saturation"; hdr[2].text = "AFI (%)"; hdr[3].text = "AUCC Δ%"; hdr[4].text = "REC Δ%"; hdr[5].text = "SD Δ%"
-        for _, r in sub.iterrows():
-            rw = t.add_row().cells
-            rw[0].text = r["compare_to"]
-            rw[1].text = str(int(r["saturation"]))
-            rw[2].text = f"{r['adjusted_fitness_improvement_%']:.2f}"
-            rw[3].text = f"{r['aucc_improvement_%']:.2f}"
-            rw[4].text = f"{r['rec_improvement_%']:.2f}"
-            rw[5].text = f"{r['stability_delta_SD']:.4f}"
+    # Standard benchmarks: separable, non-separable and all together
+    groups = rel_std["experiment"].map(function_group)
+    separable = rel_std[groups == "separable"]
+    non_separable = rel_std[groups == "non-separable"]
+    if not separable.empty:
+        _add_group_section(doc, "Separable Functions", None, separable)
+    if not non_separable.empty:
+        _add_group_section(doc, "Non-Separable Functions", None, non_separable)
+    if not rel_std.empty:
+        intro = "All standard benchmark functions together"
+        if (groups == "rotated").any():
+            intro += ("; rotated functions are not separable any more, so they are counted only here, "
+                      "not with the separable or non-separable functions")
+        _add_group_section(doc, "Summary: All Standard Benchmark Functions", intro + ".", rel_std)
 
     # Custom Trigonometric Functions (by saturation only, pooled)
-    doc.add_heading("Custom Trigonometric Functions (pooled by saturation)", level=2)
-    t = doc.add_table(rows=1, cols=6)
-    hdr = t.rows[0].cells
-    hdr[0].text = "Compared To"; hdr[1].text = "Saturation"; hdr[2].text = "AFI (%)"; hdr[3].text = "AUCC Δ%"; hdr[4].text = "REC Δ%"; hdr[5].text = "SD Δ%"
-    for _, r in cust_agg.iterrows():
-        rw = t.add_row().cells
-        rw[0].text = r["compare_to"]
-        rw[1].text = str(int(r["saturation"]))
-        rw[2].text = f"{r['adjusted_fitness_improvement_%']:.2f}"
-        rw[3].text = f"{r['aucc_improvement_%']:.2f}"
-        rw[4].text = f"{r['rec_improvement_%']:.2f}"
-        rw[5].text = f"{r['stability_delta_SD']:.4f}"
+    if not cust_agg.empty:
+        doc.add_heading("Custom Trigonometric Functions (pooled by saturation)", level=2)
+        _add_metric_table(doc, cust_agg, with_saturation=True)
 
     # Statistical Significance Testing
     doc.add_heading("Statistical Significance Testing", level=2)
@@ -416,9 +456,9 @@ def generate_results(input_path: str, outdir: str):
     except Exception as e:
         print("Warning: could not generate plots:", e, file=sys.stderr)
 
-    word_path = os.path.join(outdir, "GA_comparison_AFI_REC_AUCC.docx")
+    word_path = os.path.join(outdir, REPORT_FILENAME)
     try:
-        write_word_report(overall, std_agg, cust_agg, word_path, wilcoxon_df=wilcoxon_df, friedman_result=friedman_result)
+        write_word_report(overall, rel_std, cust_agg, word_path, wilcoxon_df=wilcoxon_df, friedman_result=friedman_result)
     except Exception as e:
         print("Warning: could not write Word report:", e, file=sys.stderr)
 
