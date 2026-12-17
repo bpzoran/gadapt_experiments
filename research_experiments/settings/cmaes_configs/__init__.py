@@ -4,7 +4,7 @@ with the two parameters that were optimized: `population_size` and `sigma_fracti
 range of the variables). The run files (`run`, `run.ps1`) and the command line choose one, with `--cmaes_config <name or path to a .py file>`.
 
 The default, `--cmaes_config auto`, gives the `separable_functions` configuration to the separable functions (not rotated) and no configuration
-to the others (see config_selection); with 20 variables, `separable_functions_20d` and `non_separable_functions_20d` (not rotated). Without a configuration (`--cmaes_config none`) CMA-ES uses the common settings: `--population_size` and `--cmaes_sigma_fraction`.
+to the others (see config_selection); with 20 variables, `separable_functions_20d`, `non_separable_functions_20d` (not rotated) and `rotated_functions_20d`. Without a configuration (`--cmaes_config none`) CMA-ES uses the common settings: `--population_size` and `--cmaes_sigma_fraction`.
 With a configuration, it replaces these two settings for CMA-ES only; the other strategies keep using the common population size.
 Unlike the GAdapt configurations, a CMA-ES configuration does not name the functions to run: the functions are chosen by the run file
 (`USE_CASES`) or the command line (`--usecase`).
@@ -16,6 +16,8 @@ Available configurations (the names of the modules of this package):
                           used instead of separable_functions (by auto, or when it is named) when the function has 20 variables
     non_separable_functions_20d  the non-separable functions (use cases 5 7 8 13 14) with 20 variables and 10,000 evaluations per
                           variable; chosen by auto when the function has 20 variables (there is no non_separable_functions)
+    rotated_functions_20d  the ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16), with 20 variables and
+                          10,000 evaluations per variable; chosen by auto when the function has 20 variables (there is no rotated_functions)
 """
 from __future__ import annotations
 

@@ -164,30 +164,35 @@ GeneticAlgorithmExperiments/
 │   │   │   ├── separable_functions_20d.py
 │   │   │   ├── non_separable_functions.py
 │   │   │   ├── non_separable_functions_20d.py
-│   │   │   └── rotated_functions.py
+│   │   │   ├── rotated_functions.py
+│   │   │   └── rotated_functions_20d.py
 │   │   ├── cmaes_configs/           # --cmaes_config: population size and sigma of CMA-ES
 │   │   │   ├── separable_functions.py
 │   │   │   ├── separable_functions_20d.py
-│   │   │   └── non_separable_functions_20d.py
+│   │   │   ├── non_separable_functions_20d.py
+│   │   │   └── rotated_functions_20d.py
 │   │   ├── scipy_de_configs/        # --scipy_de_config: population, strategy, mutation and recombination of SciPy DE
 │   │   │   ├── all_functions.py
 │   │   │   ├── separable_functions.py
 │   │   │   ├── separable_functions_20d.py
 │   │   │   ├── non_separable_functions.py
-│   │   │   └── rotated_functions.py
+│   │   │   ├── rotated_functions.py
+│   │   │   └── rotated_functions_20d.py
 │   │   ├── pygad_config_loader.py   # loading and checking of the PyGAD configurations
 │   │   ├── pygad_random_configs/    # --pygad_random_config: population, elite, selection, crossover and mutation probability of PyGAD (random mutation)
 │   │   │   ├── separable_functions.py
 │   │   │   ├── separable_functions_20d.py
 │   │   │   ├── non_separable_functions.py
 │   │   │   ├── non_separable_functions_20d.py
-│   │   │   └── rotated_functions.py
+│   │   │   ├── rotated_functions.py
+│   │   │   └── rotated_functions_20d.py
 │   │   └── pygad_adaptive_configs/  # --pygad_adaptive_config: the same for PyGAD with adaptive mutation
 │   │       ├── separable_functions.py
 │   │       ├── separable_functions_20d.py
 │   │       ├── non_separable_functions.py
 │   │       ├── non_separable_functions_20d.py
-│   │       └── rotated_functions.py
+│   │       ├── rotated_functions.py
+│   │       └── rotated_functions_20d.py
 │   └── utils/                       # Logging, CSV, plotting utilities, the run description (run_description.py)
 │       ├── exp_logging.py
 │       ├── csv_writter.py
@@ -406,8 +411,8 @@ where the algorithm has it, and the module without a number of variables (`separ
 where it does not; both with `auto` and when the configuration is named (`--gadapt_config separable_functions`). To add a variant, add
 the module `<name>_<n>d.py` to the configuration package of the algorithm. Name a variant (`separable_functions_20d`) or give a path to
 fix the configuration for every number of variables.
-All five algorithms have `separable_functions_20d`; all but SciPy DE have `non_separable_functions_20d`, and with `auto` CMA-ES gets it
-although it has no `non_separable_functions` (see
+All five algorithms have `separable_functions_20d` and `rotated_functions_20d`; all but SciPy DE have `non_separable_functions_20d`. With
+`auto` CMA-ES gets its `_20d` configurations although it has no `non_separable_functions` or `rotated_functions` (see
 [Configurations for 20 variables](#configurations-for-20-variables)). The configuration chosen is logged
 for each function and algorithm. The separable configurations of CMA-ES and SciPy DE were optimized for Sphere, Rastrigin and Styblinski-Tang
 only (see below); they are applied to High-Conditioned Elliptic and Levy too, which were added later.
@@ -464,8 +469,8 @@ other budgets or numbers of variables.
 
 The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables and the CEC standard budget of
 10,000 evaluations per variable (200,000 evaluations) every algorithm has its own `<name>_20d` configuration, which `auto` chooses when a
-function runs with 20 variables (any number of variables works the same way: `<name>_<n>d` where it exists, otherwise `<name>`). So far the separable and the non-separable
-functions (not rotated) have one. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
+function runs with 20 variables (any number of variables works the same way: `<name>_<n>d` where it exists, otherwise `<name>`). The separable and the non-separable
+functions (not rotated) and the rotated functions have one. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
 16). At this budget nearly every good configuration reaches the 1e-8 floor of the gap, so they were tuned and validated with a
 fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts as a gap of 1e-8 x t / B (a mean log10 gap of -9 is
 "solved in 10 % of the budget"); a run that does not keeps its final gap. Validated on fresh seeds with 10 runs per function:
@@ -511,9 +516,30 @@ functions with them:
       --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
 ```
 
+`rotated_functions_20d` was tuned the same way for all ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16),
+with 4 runs per function and trial. Rotated, Rastrigin and Expanded Schaffer F6 are solved by no algorithm at this budget,
+High-Conditioned Elliptic and Rosenbrock only by SciPy DE and CMA-ES, and Styblinski-Tang by those two and, in most runs, by GAdapt and
+PyGAD with adaptive mutation. Validated on fresh seeds with 10 runs per function:
+
+| Algorithm | `rotated_functions_20d` | Mean log10 gap: baseline / `rotated_functions` -> `rotated_functions_20d` |
+|-----------|-------------------------|------|
+| GAdapt (diversity mutation) | population 242, elite 89 %, 144 random parents from all the evaluated candidate solutions, random and normal-distribution mutation of a few variables, BLX-alpha 0.49 with probability 0.88, 2 immigrants | -0.64 / -2.55 -> **-3.47** (most of the gain is on Styblinski-Tang, which depends on a few runs; Schwefel 1.2 is worse) |
+| SciPy DE | `popsize` 6, `rand1bin`, mutation (0.4865, 0.7512), recombination 0.9951 | -3.57 / -3.16 -> **-6.19** (`rotated_functions` itself was not run; -3.16 is the similar 50-variable configuration; solves 8 of the 10 functions) |
+| CMA-ES | population 20, sigma 0.2904 | -7.48 / - -> **-7.89** (9 of 10 functions better, p = 0.004; most of the gain is on Rastrigin) |
+| PyGAD, random mutation | population 117, elite 71 %, parents 98 %, blend alpha 0.62, mutation probability 0.0029 | -0.28 / -2.29 -> **-3.47** |
+| PyGAD, adaptive mutation | population 230, elite 27 %, parents 54 %, blend alpha 0.49, mutation probabilities (0.26, 0.0050) | 0.19 / -2.60 -> **-2.99** (a small gain) |
+
+The baselines are those of the other two groups; for SciPy DE the baseline of the search. To run the rotated functions with them:
+
+```bash
+./run --usecase 4 5 6 7 8 11 13 14 15 16 --variable_numbers 20 --function_transform shifted_rotated \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 10000 \
+      --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
+```
+
 ### CMA-ES configurations
 
-Without a configuration (`--cmaes_config none`) CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3); with the default `auto` it does so for every function except the separable ones and, with 20 variables, the non-separable ones. `--cmaes_config` (run files: `CMAES_CONFIG`)
+Without a configuration (`--cmaes_config none`) CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3); with the default `auto` it does so for every function except the separable ones and, with 20 variables, the non-separable and the rotated ones. `--cmaes_config` (run files: `CMAES_CONFIG`)
 replaces these two settings for CMA-ES only with the values of a configuration. Unlike a GAdapt configuration it does not name the functions
 to run; `USE_CASES` / `--usecase` do.
 

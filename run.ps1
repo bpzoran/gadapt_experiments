@@ -54,8 +54,9 @@ $GADAPT_RANDOM_MUTATION_ENABLED = "false"
 # the separable ones (Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic, Levy, unless --function_transform rotates them) separable_functions,
 # the non-separable ones (Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6) non_separable_functions,
 # the rotated functions (--function_transform rotated or shifted_rotated) rotated_functions, the others all_functions.
-# With 20 variables the separable functions (not rotated) get separable_functions_20d instead, for all five algorithms, and the non-separable
-# ones non_separable_functions_20d (GAdapt, CMA-ES, both PyGAD; SciPy DE keeps non_separable_functions), tuned for 10000 evaluations per variable.
+# With 20 variables the separable functions (not rotated) get separable_functions_20d instead, for all five algorithms, the non-separable
+# ones non_separable_functions_20d (GAdapt, CMA-ES, both PyGAD; SciPy DE keeps non_separable_functions) and the rotated ones
+# rotated_functions_20d (all five), tuned for 10000 evaluations per variable.
 # In general, a function with n variables gets the <name>_<n>d module of the configuration (separable_functions_50d with 50 variables, ...)
 # where the algorithm has one; without it, the module without the number of variables (separable_functions, ...).
 # CMAES_CONFIG and SCIPY_DE_CONFIG below accept auto too (separable_functions for the separable functions, none for the others; SciPy DE: non_separable_functions for the non-separable ones, rotated_functions for the rotated ones).

@@ -17,9 +17,9 @@ A configuration may have a variant tuned for one number of variables, named with
 for 20 variables and the budget of 10,000 evaluations per variable). A function with n variables gets that variant instead of the
 configuration, if the algorithm has it, both with "auto" and when the configuration is named (--gadapt_config separable_functions with 20
 variables runs separable_functions_20d). With "auto" the variant is used even if the algorithm has no configuration of the group itself
-(CMA-ES has non_separable_functions_20d but no non_separable_functions); a function with a number of variables that has no variant keeps the
-configuration. This holds for any number of variables: adding the module <name>_50d.py to an algorithm's configuration package is enough for
-the functions with 50 variables to use it. A variant named explicitly
+(CMA-ES has non_separable_functions_20d and rotated_functions_20d but no non_separable_functions or rotated_functions); a function with a
+number of variables that has no variant keeps the configuration. This holds for any number of variables: adding the module <name>_50d.py to
+an algorithm's configuration package is enough for the functions with 50 variables to use it. A variant named explicitly
 (separable_functions_20d) and the path of a .py file are used as they are, for every number of variables.
 
 A function is separable only while its variables are not mixed: with function_transform rotated or shifted_rotated the functions are not
@@ -81,7 +81,7 @@ def resolve_config(setting: str, algorithm: str, available: list[str], function_
         group = _group(function_name, effective_transform)
         if group is not None and number_of_variables is not None:
             variant = dimension_variant(group[0], number_of_variables)
-            if variant in available:   # also when the algorithm has no configuration of the group itself (CMA-ES: non_separable_functions_20d)
+            if variant in available:   # also when the algorithm has no configuration of the group itself (CMA-ES: non_separable_functions_20d, rotated_functions_20d)
                 return variant, f"auto: {function_name} {group[1]}, and has {int(number_of_variables)} variables"
         name, why = _resolve_auto(algorithm, available, function_name, effective_transform)
     else:
