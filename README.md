@@ -467,25 +467,25 @@ other budgets or numbers of variables.
 
 ### Configurations for 20 variables
 
-The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables and the CEC standard budget of
-10,000 evaluations per variable (200,000 evaluations) every algorithm has its own `<name>_20d` configuration, which `auto` chooses when a
-function runs with 20 variables (any number of variables works the same way: `<name>_<n>d` where it exists, otherwise `<name>`). The separable and the non-separable
-functions (not rotated) and the rotated functions have one. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
+The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables every algorithm has its own
+`<name>_20d` configuration, which `auto` chooses when a function runs with 20 variables (any number of variables works the same way:
+`<name>_<n>d` where it exists, otherwise `<name>`). The separable and the non-separable functions (not rotated) and the rotated functions
+have one. GAdapt's were tuned for 2,000 evaluations per variable (40,000 evaluations), see
+[GAdapt with 2,000 evaluations per variable](#gadapt-with-2000-evaluations-per-variable); the other algorithms' were tuned for the CEC
+standard budget of 10,000 evaluations per variable (200,000 evaluations), as described below, and are being retuned for 2,000. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
 16). At this budget nearly every good configuration reaches the 1e-8 floor of the gap, so they were tuned and validated with a
 fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts as a gap of 1e-8 x t / B (a mean log10 gap of -9 is
 "solved in 10 % of the budget"); a run that does not keeps its final gap. Validated on fresh seeds with 10 runs per function:
 
 | Algorithm | `separable_functions_20d` | Mean log10 gap: baseline / `separable_functions` -> `separable_functions_20d` |
 |-----------|---------------------------|------|
-| GAdapt (diversity mutation) | population 9, 2 random parents, 70 % of the candidate solutions and about 2 % of their variables mutated; needs gadapt >= 0.6.4 | -6.57 / -9.26 -> **-9.39** |
 | SciPy DE | `popsize` 1, `rand1exp`, mutation (0.1328, 0.529), recombination 0.3265 | -8.12 / -5.80 -> **-9.29** |
 | CMA-ES | population 24, sigma 0.1415 | -8.00 / -8.04 -> **-8.75** (the gain is mostly on Rastrigin, which is still not solved in every run) |
 | PyGAD, random mutation | population 33, elite 79 %, parents 39 %, blend alpha 0.78, mutation probability 0.0076 | -3.00 / -8.76 -> **-9.16** |
 | PyGAD, adaptive mutation | population 39, elite 90 %, parents 62 %, blend alpha 0.79, mutation probabilities (0.069, 0.0022) | -1.90 / -8.35 -> **-8.91** |
 
 Every tuned configuration was better than its baseline on all 5 functions (Wilcoxon p = 0.0625, the smallest possible with 5 functions).
-The baselines are the defaults of the tuning: the common settings for CMA-ES and PyGAD, GAdapt with a population of 64 and its default
-operators, and SciPy DE with `best1exp`, mutation (0.5, 1), recombination 0.7 and `popsize` 1. The docstring of each file gives the
+The baselines are the defaults of the tuning: the common settings for CMA-ES and PyGAD, and SciPy DE with `best1exp`, mutation (0.5, 1), recombination 0.7 and `popsize` 1. The docstring of each file gives the
 details. To run the separable functions with them:
 
 ```bash
@@ -495,18 +495,17 @@ details. To run the separable functions with them:
 ```
 
 `non_separable_functions_20d` was tuned the same way for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, shifted (use
-cases 5 7 8 13 14). No algorithm solves Expanded Schaffer F6 at this budget, and only CMA-ES solves Rosenbrock (GAdapt gets to about 1e-6).
+cases 5 7 8 13 14). No algorithm solves Expanded Schaffer F6 at this budget, and only CMA-ES solves Rosenbrock.
 Validated on fresh seeds with 10 runs per function:
 
 | Algorithm | `non_separable_functions_20d` | Mean log10 gap: baseline / `non_separable_functions` -> `non_separable_functions_20d` |
 |-----------|-------------------------------|------|
-| GAdapt (diversity mutation) | population 30, elite 88 %, 9 parents, `adaptive_step` with a random share of 0.024 and a first step of 0.18, saturation reset after 33 generations | -2.17 / -5.55 -> **-6.21** (the gain over `non_separable_functions` is on Griewank only: weak evidence) |
 | SciPy DE | none: the search found nothing better than `non_separable_functions`, which `auto` keeps using | -6.59 / -6.64 -> -6.72 (2 functions better, 3 worse) |
 | CMA-ES | population 8, sigma 0.3997 | -7.26 / - -> **-7.58** (4 functions better, Expanded Schaffer F6 worse; the defaults of the cmaes package, population 12, reached -7.56) |
 | PyGAD, random mutation | population 94, elite 75 %, parents 61 %, blend alpha 0.65, mutation probability 0.0061 | -1.09 / -4.92 -> **-5.51** |
 | PyGAD, adaptive mutation | population 31, elite 76 %, parents 59 %, blend alpha 0.84, mutation probabilities (0.030, 0.0032) | -0.73 / -4.22 -> **-4.77** (solves Schwefel 1.2, which `non_separable_functions` does not, but is worse on Rosenbrock and Griewank) |
 
-The tuned GAdapt and PyGAD configurations were better than their baselines on all 5 functions (Wilcoxon p = 0.0625). On Griewank a run
+The tuned PyGAD configurations were better than their baselines on all 5 functions (Wilcoxon p = 0.0625). On Griewank a run
 either reaches 1e-8 or stops in a local minimum near 0.01, so with 10 runs its mean depends on a few runs. To run the non-separable
 functions with them:
 
@@ -523,7 +522,6 @@ adaptive mutation. Validated on fresh seeds with 10 runs per function:
 
 | Algorithm | `rotated_functions_20d` | Mean log10 gap: baseline / `rotated_functions` -> `rotated_functions_20d` |
 |-----------|-------------------------|------|
-| GAdapt (diversity mutation) | population 173, elite 83 %, 148 random parents from all the evaluated candidate solutions, normal-distribution mutation of 8.6 % of the candidate solutions with the number of their mutated variables set by the variable columnar diversity or at random, BLX-alpha 0.49 with probability 0.88, bounds narrowed after 1038 generations without progress | -0.64 / -2.55 -> **-3.12** (tuned only among configurations with at least one diversity mutation rule; the best one without that rule reached -3.47, all of the difference on Styblinski-Tang) |
 | SciPy DE | `popsize` 6, `rand1bin`, mutation (0.4865, 0.7512), recombination 0.9951 | -3.57 / -3.16 -> **-6.19** (`rotated_functions` itself was not run; -3.16 is the similar 50-variable configuration; solves 8 of the 10 functions) |
 | CMA-ES | population 20, sigma 0.2904 | -7.48 / - -> **-7.89** (9 of 10 functions better, p = 0.004; most of the gain is on Rastrigin) |
 | PyGAD, random mutation | population 117, elite 71 %, parents 98 %, blend alpha 0.62, mutation probability 0.0029 | -0.28 / -2.29 -> **-3.47** |
@@ -535,6 +533,30 @@ The baselines are those of the other two groups; for SciPy DE the baseline of th
 ./run --usecase 4 5 6 7 8 11 13 14 15 16 --variable_numbers 20 --function_transform shifted_rotated \
       --budget_mode evaluations_per_variable --evaluations_per_variable 10000 \
       --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
+```
+
+#### GAdapt with 2,000 evaluations per variable
+
+GAdapt's three `_20d` configurations were tuned for 20 variables and 2,000 evaluations per variable, only among configurations that use
+at least one diversity mutation rule. The score was the area score: a run that reaches a gap of 1e-8 counts as a gap of 1e-8 x A, where
+A (0 to 1) is the normalized area under its convergence curve (the log10 of the best gap so far, clipped to [1e-8, 1e2]), so of two runs
+that both solve a function the faster one scores lower; a run that does not reach 1e-8 keeps its final gap. The numbers are thus not
+comparable with the fixed-target numbers of the tables above. Validated on fresh seeds with 10 runs per function (mean log10 gap: GAdapt
+with a population of 64 and its default operators / the 50-variable configuration / the previous `_20d` configuration, tuned for 10,000
+evaluations per variable -> the new one):
+
+| Functions | `_20d` configuration | Diversity rules | Mean log10 gap |
+|-----------|----------------------|-----------------|------|
+| separable | population 14, elite 38 %, 2 parents by tournament, blending with probability 0.82, 42 % of the candidate solutions and about 4 % of their variables mutated; needs gadapt >= 0.6.4 | number of mutated candidate solutions by cost diversity, their choice by variable columnar diversity, their variables by cost diversity (each also at random) | -4.49 / -8.88 / -8.97 -> **-9.00** (every run solved; 5 of 5 functions better than the default) |
+| non-separable | population 7, elite 88 %, 2 parents from the top down, uniform crossover, 43 % of the candidate solutions and a third of their variables mutated by `adaptive_step`, saturation reset after 1449 generations; needs gadapt >= 0.6.4 | number of mutated candidate solutions by cost diversity, their choice by parent diversity and by variable columnar diversity, crossover probability by variable columnar diversity | -1.16 / -4.01 / **-4.71** -> -4.67 (weak evidence: solves Schwefel 1.2, which the previous one does not, but solves Griewank in fewer runs) |
+| rotated | population 113, elite 71 %, 42 random parents from all the evaluated candidate solutions, BLX-alpha 0.40, 92 % of the candidate solutions and 11 % of their variables mutated by `adaptive_step`, saturation reset after 1615 generations | number of mutated candidate solutions by variable columnar diversity, crossover probability by cost diversity | -0.05 / -2.05 / -2.03 -> **-2.51** (9 of 10 functions better than the default, p = 0.006) |
+
+`adaptive_step` (a one-fifth-success step size) is not a diversity rule. The docstring of each file gives the details. To run GAdapt with
+them:
+
+```bash
+./run --usecase 4 6 11 15 16 --variable_numbers 20 --function_transform shifted \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 2000
 ```
 
 ### CMA-ES configurations

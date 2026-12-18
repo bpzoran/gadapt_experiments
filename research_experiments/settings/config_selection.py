@@ -14,7 +14,7 @@ has it:
 Every other case runs with the algorithm's usual configuration (DEFAULT_CONFIGS).
 
 A configuration may have a variant tuned for one number of variables, named with the suffix _<n>d (e.g. separable_functions_20d, tuned
-for 20 variables and the budget of 10,000 evaluations per variable). A function with n variables gets that variant instead of the
+for 20 variables). A function with n variables gets that variant instead of the
 configuration, if the algorithm has it, both with "auto" and when the configuration is named (--gadapt_config separable_functions with 20
 variables runs separable_functions_20d). With "auto" the variant is used even if the algorithm has no configuration of the group itself
 (CMA-ES has non_separable_functions_20d and rotated_functions_20d but no non_separable_functions or rotated_functions); a function with a
