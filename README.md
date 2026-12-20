@@ -411,7 +411,7 @@ where the algorithm has it, and the module without a number of variables (`separ
 where it does not; both with `auto` and when the configuration is named (`--gadapt_config separable_functions`). To add a variant, add
 the module `<name>_<n>d.py` to the configuration package of the algorithm. Name a variant (`separable_functions_20d`) or give a path to
 fix the configuration for every number of variables.
-All five algorithms have `separable_functions_20d` and `rotated_functions_20d`; all but SciPy DE have `non_separable_functions_20d`. With
+All five algorithms have `separable_functions_20d`, `non_separable_functions_20d` and `rotated_functions_20d`. With
 `auto` CMA-ES gets its `_20d` configurations although it has no `non_separable_functions` or `rotated_functions` (see
 [Configurations for 20 variables](#configurations-for-20-variables)). The configuration chosen is logged
 for each function and algorithm. The separable configurations of CMA-ES and SciPy DE were optimized for Sphere, Rastrigin and Styblinski-Tang
@@ -470,9 +470,10 @@ other budgets or numbers of variables.
 The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables every algorithm has its own
 `<name>_20d` configuration, which `auto` chooses when a function runs with 20 variables (any number of variables works the same way:
 `<name>_<n>d` where it exists, otherwise `<name>`). The separable and the non-separable functions (not rotated) and the rotated functions
-have one. GAdapt's and CMA-ES's were tuned for 2,000 evaluations per variable (40,000 evaluations), see
-[GAdapt with 2,000 evaluations per variable](#gadapt-with-2000-evaluations-per-variable) and
-[CMA-ES with 2,000 evaluations per variable](#cma-es-with-2000-evaluations-per-variable); the other algorithms' were tuned for the CEC
+have one. GAdapt's, CMA-ES's and SciPy DE's were tuned for 2,000 evaluations per variable (40,000 evaluations), see
+[GAdapt with 2,000 evaluations per variable](#gadapt-with-2000-evaluations-per-variable),
+[CMA-ES with 2,000 evaluations per variable](#cma-es-with-2000-evaluations-per-variable) and
+[SciPy DE with 2,000 evaluations per variable](#scipy-de-with-2000-evaluations-per-variable); PyGAD's were tuned for the CEC
 standard budget of 10,000 evaluations per variable (200,000 evaluations), as described below, and are being retuned for 2,000. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
 16). At this budget nearly every good configuration reaches the 1e-8 floor of the gap, so they were tuned and validated with a
 fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts as a gap of 1e-8 x t / B (a mean log10 gap of -9 is
@@ -480,12 +481,11 @@ fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts 
 
 | Algorithm | `separable_functions_20d` | Mean log10 gap: baseline / `separable_functions` -> `separable_functions_20d` |
 |-----------|---------------------------|------|
-| SciPy DE | `popsize` 1, `rand1exp`, mutation (0.1328, 0.529), recombination 0.3265 | -8.12 / -5.80 -> **-9.29** |
 | PyGAD, random mutation | population 33, elite 79 %, parents 39 %, blend alpha 0.78, mutation probability 0.0076 | -3.00 / -8.76 -> **-9.16** |
 | PyGAD, adaptive mutation | population 39, elite 90 %, parents 62 %, blend alpha 0.79, mutation probabilities (0.069, 0.0022) | -1.90 / -8.35 -> **-8.91** |
 
 Every tuned configuration was better than its baseline on all 5 functions (Wilcoxon p = 0.0625, the smallest possible with 5 functions).
-The baselines are the defaults of the tuning: the common settings for PyGAD, and SciPy DE with `best1exp`, mutation (0.5, 1), recombination 0.7 and `popsize` 1. The docstring of each file gives the
+The baselines are the defaults of the tuning: the common settings for PyGAD. The docstring of each file gives the
 details. To run the separable functions with them:
 
 ```bash
@@ -500,7 +500,6 @@ Validated on fresh seeds with 10 runs per function:
 
 | Algorithm | `non_separable_functions_20d` | Mean log10 gap: baseline / `non_separable_functions` -> `non_separable_functions_20d` |
 |-----------|-------------------------------|------|
-| SciPy DE | none: the search found nothing better than `non_separable_functions`, which `auto` keeps using | -6.59 / -6.64 -> -6.72 (2 functions better, 3 worse) |
 | PyGAD, random mutation | population 94, elite 75 %, parents 61 %, blend alpha 0.65, mutation probability 0.0061 | -1.09 / -4.92 -> **-5.51** |
 | PyGAD, adaptive mutation | population 31, elite 76 %, parents 59 %, blend alpha 0.84, mutation probabilities (0.030, 0.0032) | -0.73 / -4.22 -> **-4.77** (solves Schwefel 1.2, which `non_separable_functions` does not, but is worse on Rosenbrock and Griewank) |
 
@@ -516,16 +515,15 @@ functions with them:
 
 `rotated_functions_20d` was tuned the same way for all ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16),
 with 4 runs per function and trial. Rotated, Rastrigin and Expanded Schaffer F6 are solved by no algorithm at this budget,
-High-Conditioned Elliptic and Rosenbrock only by SciPy DE and CMA-ES, and Styblinski-Tang by those two and, in most runs, by PyGAD with
-adaptive mutation. Validated on fresh seeds with 10 runs per function:
+and Styblinski-Tang, in most runs, by PyGAD with adaptive mutation (with 10,000 evaluations per variable, SciPy DE and CMA-ES solved
+High-Conditioned Elliptic, Rosenbrock and Styblinski-Tang too). Validated on fresh seeds with 10 runs per function:
 
 | Algorithm | `rotated_functions_20d` | Mean log10 gap: baseline / `rotated_functions` -> `rotated_functions_20d` |
 |-----------|-------------------------|------|
-| SciPy DE | `popsize` 6, `rand1bin`, mutation (0.4865, 0.7512), recombination 0.9951 | -3.57 / -3.16 -> **-6.19** (`rotated_functions` itself was not run; -3.16 is the similar 50-variable configuration; solves 8 of the 10 functions) |
 | PyGAD, random mutation | population 117, elite 71 %, parents 98 %, blend alpha 0.62, mutation probability 0.0029 | -0.28 / -2.29 -> **-3.47** |
 | PyGAD, adaptive mutation | population 230, elite 27 %, parents 54 %, blend alpha 0.49, mutation probabilities (0.26, 0.0050) | 0.19 / -2.60 -> **-2.99** (a small gain) |
 
-The baselines are those of the other two groups; for SciPy DE the baseline of the search. To run the rotated functions with them:
+The baselines are those of the other two groups. To run the rotated functions with them:
 
 ```bash
 ./run --usecase 4 5 6 7 8 11 13 14 15 16 --variable_numbers 20 --function_transform shifted_rotated \
@@ -571,6 +569,20 @@ one):
 | rotated | population 18, sigma 0.4300 | -6.86 / -6.90 / -6.95 -> **-6.96** (8 of 10 functions solved with any setting; weak evidence) |
 
 CMA-ES is hardly sensitive to these two settings at this budget: the defaults of the cmaes package are nearly as good everywhere.
+
+#### SciPy DE with 2,000 evaluations per variable
+
+SciPy DE's three `_20d` configurations were tuned the same way (2,000 evaluations per variable, area score; `popsize`, the strategy, the
+mutation range and the recombination). Non-separable has one now: with 10,000 evaluations per variable the search found nothing better
+than `non_separable_functions`. Validated on fresh seeds with 10 runs per function (mean log10 gap: the baseline of the search, `best1exp`,
+mutation (0.5, 1), recombination 0.7, `popsize` 1 / the 50-variable configuration / the previous `_20d` configuration, tuned for 10,000
+evaluations per variable -> the new one):
+
+| Functions | `_20d` configuration | Mean log10 gap |
+|-----------|----------------------|------|
+| separable | `popsize` 1, `rand1exp`, mutation (0.1547, 0.5256), recombination 0.1173 | -7.71 / -5.55 / **-8.82** -> -8.81 (as good as the previous one: both solve every function) |
+| non-separable | `popsize` 2, `currenttobest1bin`, mutation (0.3378, 1.063), recombination 0.752 | -5.40 / -4.86 / none -> **-5.87** (weak evidence: solves Rosenbrock and Schwefel 1.2, which `non_separable_functions` does not, but is worse on Ackley and Griewank) |
+| rotated | `popsize` 1, `currenttobest1bin`, mutation (0.2173, 1.284), recombination 0.3228 | -1.22 / -2.64 / +0.43 -> **-2.71** (the previous one, with `popsize` 6, is far too slow at this budget; the 50-variable configuration is as good) |
 
 ### CMA-ES configurations
 
