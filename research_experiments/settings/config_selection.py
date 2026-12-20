@@ -86,8 +86,11 @@ def resolve_config(setting: str, algorithm: str, available: list[str], function_
         name, why = _resolve_auto(algorithm, available, function_name, effective_transform)
     else:
         name, why = setting, f"chosen with the setting ({setting})"
-        if name not in available:  # a path, "none" or an unknown name: used as it is
-            return name, why
+        if name not in available:
+            # the algorithm may have only the variant for this number of variables (CMA-ES: rotated_functions_20d, no rotated_functions)
+            if number_of_variables is not None and dimension_variant(name, number_of_variables) in available:
+                return dimension_variant(name, number_of_variables), f"{why}, and has {int(number_of_variables)} variables"
+            return name, why  # a path, "none" or an unknown name: used as it is
     if number_of_variables is not None and dimension_variant(name, number_of_variables) in available:
         return dimension_variant(name, number_of_variables), f"{why}, and has {int(number_of_variables)} variables"
     return name, why
