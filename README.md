@@ -494,14 +494,18 @@ at least one diversity mutation rule. The score was the area score: a run that r
 A (0 to 1) is the normalized area under its convergence curve (the log10 of the best gap so far, clipped to [1e-8, 1e2]), so of two runs
 that both solve a function the faster one scores lower; a run that does not reach 1e-8 keeps its final gap (the numbers are thus not
 comparable with the fixed-target scores of the earlier tuning for 10,000 evaluations per variable). Validated on fresh seeds with 10 runs per function (mean log10 gap: GAdapt
-with a population of 64 and its default operators / the 50-variable configuration / the previous `_20d` configuration, tuned for 10,000
-evaluations per variable -> the new one):
+with a population of 64 and its default operators / the 50-variable configuration / the previous `_20d` configuration -> the new one). The
+separable one replaced a configuration tuned for 10,000 evaluations per variable. The non-separable and rotated ones come from a second,
+shorter search with gadapt 0.6.7, warm-started from the first 2,000-per-variable search, which also tried the two options 0.6.7 added to
+`adaptive_step` (a target success rate that follows the cost diversity, and the choice of the variables by their learned step width).
+Neither option helped, and neither configuration uses them, so both run the same with gadapt 0.6.6. The previous `_20d` configuration in
+these two rows is the one from the first 2,000-per-variable search:
 
 | Functions | `_20d` configuration | Diversity rules | Mean log10 gap |
 |-----------|----------------------|-----------------|------|
 | separable | population 14, elite 38 %, 2 parents by tournament, blending with probability 0.82, 42 % of the candidate solutions and about 4 % of their variables mutated; needs gadapt >= 0.6.4 | number of mutated candidate solutions by cost diversity, their choice by variable columnar diversity, their variables by cost diversity (each also at random) | -4.49 / -8.88 / -8.97 -> **-9.00** (every run solved; 5 of 5 functions better than the default) |
-| non-separable | population 7, elite 88 %, 2 parents from the top down, uniform crossover, 43 % of the candidate solutions and a third of their variables mutated by `adaptive_step`, saturation reset after 1449 generations; needs gadapt >= 0.6.4 | number of mutated candidate solutions by cost diversity, their choice by parent diversity and by variable columnar diversity, crossover probability by variable columnar diversity | -1.16 / -4.01 / **-4.71** -> -4.67 (weak evidence: solves Schwefel 1.2, which the previous one does not, but solves Griewank in fewer runs) |
-| rotated | population 113, elite 71 %, 42 random parents from all the evaluated candidate solutions, BLX-alpha 0.40, 92 % of the candidate solutions and 11 % of their variables mutated by `adaptive_step`, saturation reset after 1615 generations | number of mutated candidate solutions by variable columnar diversity, crossover probability by cost diversity | -0.05 / -2.05 / -2.03 -> **-2.51** (9 of 10 functions better than the default, p = 0.006) |
+| non-separable | population 11, elite 89 %, 6 parents from the top down, uniform crossover, 93 % of the candidate solutions and 28 % of their variables mutated by `adaptive_step`, saturation reset after 3839 generations; needs gadapt >= 0.6.4 | number of mutated candidate solutions by cost diversity, their choice by parent diversity and by variable columnar diversity (the crossover probability follows the columnar diversity, but in a range of 0.319-0.319, so it is in effect fixed) | -1.16 / -4.01 / -4.67 -> **-4.87** (better than the previous one on all 5 functions, by small margins except on Griewank and Expanded Schaffer F6) |
+| rotated | population 111, elite 74 %, 27 random parents from all the evaluated candidate solutions, BLX-alpha 0.28, 67 % of the candidate solutions and 5 % of their variables mutated by `adaptive_step`, saturation reset after 2078 generations | number of mutated candidate solutions by variable columnar diversity, crossover probability by cost diversity | -0.05 / -2.05 / -2.51 -> **-2.81** (weak evidence: the gain is Styblinski-Tang, solved in most runs, against few; worse on Levy, Ackley and Griewank; 10 of 10 functions better than the default, p = 0.002) |
 
 `adaptive_step` (a one-fifth-success step size) is not a diversity rule. The docstring of each file gives the details. To run GAdapt with
 them:
