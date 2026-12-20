@@ -518,12 +518,12 @@ functions with them:
 
 `rotated_functions_20d` was tuned the same way for all ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16),
 with 4 runs per function and trial. Rotated, Rastrigin and Expanded Schaffer F6 are solved by no algorithm at this budget,
-High-Conditioned Elliptic and Rosenbrock only by SciPy DE and CMA-ES, and Styblinski-Tang by those two and, in most runs, by GAdapt and
-PyGAD with adaptive mutation. Validated on fresh seeds with 10 runs per function:
+High-Conditioned Elliptic and Rosenbrock only by SciPy DE and CMA-ES, and Styblinski-Tang by those two and, in most runs, by PyGAD with
+adaptive mutation. Validated on fresh seeds with 10 runs per function:
 
 | Algorithm | `rotated_functions_20d` | Mean log10 gap: baseline / `rotated_functions` -> `rotated_functions_20d` |
 |-----------|-------------------------|------|
-| GAdapt (diversity mutation) | population 242, elite 89 %, 144 random parents from all the evaluated candidate solutions, random and normal-distribution mutation of a few variables, BLX-alpha 0.49 with probability 0.88, 2 immigrants | -0.64 / -2.55 -> **-3.47** (most of the gain is on Styblinski-Tang, which depends on a few runs; Schwefel 1.2 is worse) |
+| GAdapt (diversity mutation) | population 173, elite 83 %, 148 random parents from all the evaluated candidate solutions, normal-distribution mutation of 8.6 % of the candidate solutions with the number of their mutated variables set by the variable columnar diversity or at random, BLX-alpha 0.49 with probability 0.88, bounds narrowed after 1038 generations without progress | -0.64 / -2.55 -> **-3.12** (tuned only among configurations with at least one diversity mutation rule; the best one without that rule reached -3.47, all of the difference on Styblinski-Tang) |
 | SciPy DE | `popsize` 6, `rand1bin`, mutation (0.4865, 0.7512), recombination 0.9951 | -3.57 / -3.16 -> **-6.19** (`rotated_functions` itself was not run; -3.16 is the similar 50-variable configuration; solves 8 of the 10 functions) |
 | CMA-ES | population 20, sigma 0.2904 | -7.48 / - -> **-7.89** (9 of 10 functions better, p = 0.004; most of the gain is on Rastrigin) |
 | PyGAD, random mutation | population 117, elite 71 %, parents 98 %, blend alpha 0.62, mutation probability 0.0029 | -0.28 / -2.29 -> **-3.47** |
