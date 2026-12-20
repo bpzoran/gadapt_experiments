@@ -470,74 +470,30 @@ other budgets or numbers of variables.
 The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables every algorithm has its own
 `<name>_20d` configuration, which `auto` chooses when a function runs with 20 variables (any number of variables works the same way:
 `<name>_<n>d` where it exists, otherwise `<name>`). The separable and the non-separable functions (not rotated) and the rotated functions
-have one. GAdapt's, CMA-ES's and SciPy DE's were tuned for 2,000 evaluations per variable (40,000 evaluations), see
-[GAdapt with 2,000 evaluations per variable](#gadapt-with-2000-evaluations-per-variable),
-[CMA-ES with 2,000 evaluations per variable](#cma-es-with-2000-evaluations-per-variable) and
-[SciPy DE with 2,000 evaluations per variable](#scipy-de-with-2000-evaluations-per-variable); PyGAD's were tuned for the CEC
-standard budget of 10,000 evaluations per variable (200,000 evaluations), as described below, and are being retuned for 2,000. `separable_functions_20d` was tuned for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted (use cases 4 6 11 15
-16). At this budget nearly every good configuration reaches the 1e-8 floor of the gap, so they were tuned and validated with a
-fixed-target score: a run that reaches 1e-8 after t of its B evaluations counts as a gap of 1e-8 x t / B (a mean log10 gap of -9 is
-"solved in 10 % of the budget"); a run that does not keeps its final gap. Validated on fresh seeds with 10 runs per function:
-
-| Algorithm | `separable_functions_20d` | Mean log10 gap: baseline / `separable_functions` -> `separable_functions_20d` |
-|-----------|---------------------------|------|
-| PyGAD, random mutation | population 33, elite 79 %, parents 39 %, blend alpha 0.78, mutation probability 0.0076 | -3.00 / -8.76 -> **-9.16** |
-| PyGAD, adaptive mutation | population 39, elite 90 %, parents 62 %, blend alpha 0.79, mutation probabilities (0.069, 0.0022) | -1.90 / -8.35 -> **-8.91** |
-
-Every tuned configuration was better than its baseline on all 5 functions (Wilcoxon p = 0.0625, the smallest possible with 5 functions).
-The baselines are the defaults of the tuning: the common settings for PyGAD. The docstring of each file gives the
-details. To run the separable functions with them:
+have one. All of them were tuned for 2,000 evaluations per variable (40,000 evaluations), replacing the earlier ones tuned for 10,000, see
+[GAdapt](#gadapt-with-2000-evaluations-per-variable), [CMA-ES](#cma-es-with-2000-evaluations-per-variable),
+[SciPy DE](#scipy-de-with-2000-evaluations-per-variable) and [PyGAD](#pygad-with-2000-evaluations-per-variable) with 2,000 evaluations
+per variable. The groups: `separable_functions_20d` for Sphere, Rastrigin, Styblinski-Tang, High-Conditioned Elliptic and Levy, shifted
+(use cases 4 6 11 15 16); `non_separable_functions_20d` for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, shifted
+(use cases 5 7 8 13 14); `rotated_functions_20d` for all ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16).
+To run a group with them:
 
 ```bash
 ./run --usecase 4 6 11 15 16 --variable_numbers 20 --function_transform shifted \
-      --budget_mode evaluations_per_variable --evaluations_per_variable 10000 \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 2000 \
       --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
 ```
 
-`non_separable_functions_20d` was tuned the same way for Rosenbrock, Ackley, Griewank, Schwefel 1.2 and Expanded Schaffer F6, shifted (use
-cases 5 7 8 13 14). No algorithm solves Expanded Schaffer F6 at this budget.
-Validated on fresh seeds with 10 runs per function:
-
-| Algorithm | `non_separable_functions_20d` | Mean log10 gap: baseline / `non_separable_functions` -> `non_separable_functions_20d` |
-|-----------|-------------------------------|------|
-| PyGAD, random mutation | population 94, elite 75 %, parents 61 %, blend alpha 0.65, mutation probability 0.0061 | -1.09 / -4.92 -> **-5.51** |
-| PyGAD, adaptive mutation | population 31, elite 76 %, parents 59 %, blend alpha 0.84, mutation probabilities (0.030, 0.0032) | -0.73 / -4.22 -> **-4.77** (solves Schwefel 1.2, which `non_separable_functions` does not, but is worse on Rosenbrock and Griewank) |
-
-The tuned PyGAD configurations were better than their baselines on all 5 functions (Wilcoxon p = 0.0625). On Griewank a run
-either reaches 1e-8 or stops in a local minimum near 0.01, so with 10 runs its mean depends on a few runs. To run the non-separable
-functions with them:
-
-```bash
-./run --usecase 5 7 8 13 14 --variable_numbers 20 --function_transform shifted \
-      --budget_mode evaluations_per_variable --evaluations_per_variable 10000 \
-      --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
-```
-
-`rotated_functions_20d` was tuned the same way for all ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16),
-with 4 runs per function and trial. Rotated, Rastrigin and Expanded Schaffer F6 are solved by no algorithm at this budget,
-and Styblinski-Tang, in most runs, by PyGAD with adaptive mutation (with 10,000 evaluations per variable, SciPy DE and CMA-ES solved
-High-Conditioned Elliptic, Rosenbrock and Styblinski-Tang too). Validated on fresh seeds with 10 runs per function:
-
-| Algorithm | `rotated_functions_20d` | Mean log10 gap: baseline / `rotated_functions` -> `rotated_functions_20d` |
-|-----------|-------------------------|------|
-| PyGAD, random mutation | population 117, elite 71 %, parents 98 %, blend alpha 0.62, mutation probability 0.0029 | -0.28 / -2.29 -> **-3.47** |
-| PyGAD, adaptive mutation | population 230, elite 27 %, parents 54 %, blend alpha 0.49, mutation probabilities (0.26, 0.0050) | 0.19 / -2.60 -> **-2.99** (a small gain) |
-
-The baselines are those of the other two groups. To run the rotated functions with them:
-
-```bash
-./run --usecase 4 5 6 7 8 11 13 14 15 16 --variable_numbers 20 --function_transform shifted_rotated \
-      --budget_mode evaluations_per_variable --evaluations_per_variable 10000 \
-      --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
-```
+(`--usecase 5 7 8 13 14` for the non-separable group; `--usecase 4 5 6 7 8 11 13 14 15 16 --function_transform shifted_rotated` for the
+rotated one.)
 
 #### GAdapt with 2,000 evaluations per variable
 
 GAdapt's three `_20d` configurations were tuned for 20 variables and 2,000 evaluations per variable, only among configurations that use
 at least one diversity mutation rule. The score was the area score: a run that reaches a gap of 1e-8 counts as a gap of 1e-8 x A, where
 A (0 to 1) is the normalized area under its convergence curve (the log10 of the best gap so far, clipped to [1e-8, 1e2]), so of two runs
-that both solve a function the faster one scores lower; a run that does not reach 1e-8 keeps its final gap. The numbers are thus not
-comparable with the fixed-target numbers of the tables above. Validated on fresh seeds with 10 runs per function (mean log10 gap: GAdapt
+that both solve a function the faster one scores lower; a run that does not reach 1e-8 keeps its final gap (the numbers are thus not
+comparable with the fixed-target scores of the earlier tuning for 10,000 evaluations per variable). Validated on fresh seeds with 10 runs per function (mean log10 gap: GAdapt
 with a population of 64 and its default operators / the 50-variable configuration / the previous `_20d` configuration, tuned for 10,000
 evaluations per variable -> the new one):
 
@@ -583,6 +539,26 @@ evaluations per variable -> the new one):
 | separable | `popsize` 1, `rand1exp`, mutation (0.1547, 0.5256), recombination 0.1173 | -7.71 / -5.55 / **-8.82** -> -8.81 (as good as the previous one: both solve every function) |
 | non-separable | `popsize` 2, `currenttobest1bin`, mutation (0.3378, 1.063), recombination 0.752 | -5.40 / -4.86 / none -> **-5.87** (weak evidence: solves Rosenbrock and Schwefel 1.2, which `non_separable_functions` does not, but is worse on Ackley and Griewank) |
 | rotated | `popsize` 1, `currenttobest1bin`, mutation (0.2173, 1.284), recombination 0.3228 | -1.22 / -2.64 / +0.43 -> **-2.71** (the previous one, with `popsize` 6, is far too slow at this budget; the 50-variable configuration is as good) |
+
+#### PyGAD with 2,000 evaluations per variable
+
+PyGAD's `_20d` configurations, for random and for adaptive mutation, were tuned the same way (2,000 evaluations per variable, area score;
+the population, the elite, the mating pool, the parent selection, the crossover type and its parameters, and the mutation probabilities).
+Every one of the 20 best trials of each search chose the blending crossover and the roulette wheel selection of the experiments.
+Validated on fresh seeds with 10 runs per function (mean log10 gap: the common settings, population 64, 50 % kept and mating, alpha 0.5,
+mutation probability 0.1 or (0.6, 0.1) / the 50-variable configuration / the previous `_20d` configuration, tuned for 10,000 evaluations
+per variable -> the new one):
+
+| Functions | Mutation | `_20d` configuration | Mean log10 gap |
+|-----------|----------|----------------------|------|
+| separable | random | population 18, elite 74 %, parents 42 %, blend alpha 0.99, mutation probability 0.012 | -1.01 / -6.73 / -8.03 -> **-8.67** (the gain is Rastrigin, solved in nearly every run) |
+| separable | adaptive | population 21, elite 77 %, parents 62 %, blend alpha 1.0, mutation probabilities (0.042, 0.0055) | +0.15 / -6.26 / -6.82 -> **-7.67** (the gain is Rastrigin, median gap 2e-6 against 3) |
+| non-separable | random | population 73, elite 48 %, parents 53 %, blend alpha 0.59, mutation probability 0.0021 | -0.19 / -3.10 / -3.39 -> **-3.57** (weak evidence: mainly Schwefel 1.2, solved by neither) |
+| non-separable | adaptive | population 46, elite 67 %, parents 59 %, blend alpha 0.70, mutation probabilities (0.063, 0.0032) | +0.39 / **-3.10** / -2.72 -> -3.06 (weak evidence: as good as the 50-variable configuration, worse on Griewank, better on Schwefel 1.2 and Expanded Schaffer F6) |
+| rotated | random | population 181, elite 64 %, parents 97 %, blend alpha 0.51, mutation probability 0.0022 | +0.48 / -1.68 / **-2.37** -> -2.36 (no evidence of a gain: better on Styblinski-Tang, worse on Schwefel 1.2) |
+| rotated | adaptive | population 81, elite 57 %, parents 80 %, blend alpha 0.55, mutation probabilities (0.12, 0.0022) | +1.02 / **-1.81** / -0.22 -> -1.80 (the previous one, population 230, is far too slow at this budget; weak evidence against the 50-variable configuration) |
+
+Every tuned configuration was better than the common settings on every function (Wilcoxon p = 0.0625 with 5 functions, 0.002 with 10).
 
 ### CMA-ES configurations
 
