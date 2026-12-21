@@ -29,6 +29,9 @@ Available configurations (the names of the modules of this package):
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
     rotated_functions_20d  the same functions with 20 variables and 2,000 evaluations per variable; chosen instead of
                           rotated_functions (by auto, or when rotated_functions is named) when the function has 20 variables (needs gadapt >= 0.6.10)
+    rotated_functions_2d  the same functions with 2 variables and 2,000 evaluations per variable; chosen instead of
+                          rotated_functions (by auto, or when rotated_functions is named) when the function has 2 variables
+
 
 Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error; `population_mutation` and
 `candidate_solution_mutation` may be replaced by `population_mutation_rate` and `candidate_solution_mutation_rate` of gadapt >= 0.6); the options of FIXED_OPTIONS and

@@ -601,6 +601,19 @@ those three, which count how many runs get closer, decide most of the difference
 | PyGAD random | population 71, elite 38 %, 70 % mating by roulette wheel, blend alpha 0.57, mutation probability 0.014 | -5.80 / -5.64 / -5.74 -> **-5.86** (no evidence: every configuration scores -5.6 to -5.9) |
 | PyGAD adaptive | population 30, elite 66 %, 63 % mating by roulette wheel, blend alpha 1.0, mutation probabilities 0.026 / 0.004 | -4.54 / -5.17 / -4.95 -> **-5.31** (weak evidence: better on 3 of 5 functions) |
 
+#### Rotated functions (`rotated_functions_2d`)
+
+All ten functions, shifted and rotated. The rotated High-Conditioned Elliptic is solved only by SciPy DE and CMA-ES; Griewank is
+solved in most runs only by DE, and Expanded Schaffer F6 by none (DE gets closest).
+
+| Algorithm | `_2d` configuration | Mean log10 gap |
+|-----------|---------------------|----------------|
+| GAdapt | population 112, elite 58 %, 22 parents by tournament, blending with probability 0.80, 17 % of the candidate solutions and 89 % of their variables mutated, saturation reset after 2 generations; their choice by parent diversity (or at random), their variables by cost diversity | -5.84 / -5.77 / -5.45 -> **-6.36** (better than what auto chose before on 9 of 10 functions; Rosenbrock now solved in most runs) |
+| CMA-ES | population 8, sigma 0.48 | -7.43 (the common settings, which auto chose before) / -7.64 -> **-7.91** (small margins; the cmaes defaults -7.73, the difference mostly Griewank) |
+| SciPy DE | popsize 12, rand1exp, mutation 0.48-0.63, recombination 0.95 | -1.53 / -4.03 / -7.50 -> **-8.52** (solves nine functions in most runs; SciPy's defaults -7.62) |
+| PyGAD random | population 137, elite 68 %, 72 % mating by roulette wheel, blend alpha 0.072, mutation probability 0.018 | -5.76 / -5.94 / -5.53 -> **-6.29** (weak evidence: mostly Rastrigin and Griewank) |
+| PyGAD adaptive | population 48, elite 42 %, 75 % mating by roulette wheel, blend alpha 0.42, mutation probabilities 0.16 / 0.003 | -5.27 / -4.86 / -5.22 -> **-5.76** (better than the baseline on 9 of 10 functions, mostly Rastrigin and Ackley) |
+
 To run the group with them:
 
 ```bash
@@ -609,7 +622,8 @@ To run the group with them:
       --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
 ```
 
-(`--usecase 5 7 8 13 14` for the non-separable group.)
+(`--usecase 5 7 8 13 14` for the non-separable group; `--usecase 4 5 6 7 8 11 13 14 15 16 --function_transform shifted_rotated` for the
+rotated one.)
 
 ### CMA-ES configurations
 
