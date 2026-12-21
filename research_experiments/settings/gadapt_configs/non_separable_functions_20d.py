@@ -6,8 +6,8 @@ evaluations). `--gadapt_config auto` chooses it instead of non_separable_functio
 
 Needs gadapt >= 0.6.4: the candidate solutions to mutate are chosen by the variable columnar diversity, and 0.6.4 fixed the columnar
 diversity selection (equal coefficients were taken in the order of the variables; they are now shuffled). Validated with gadapt 0.6.7. It
-uses none of the options that 0.6.7 added, so it runs the same with 0.6.6 (requirements.txt): with them off, 0.6.7 gives the same seeded
-runs as before.
+uses none of the options that 0.6.7 and 0.6.8 added, so it runs the same with 0.6.8 (requirements.txt): with them off, 0.6.8 gives the
+same seeded runs as 0.6.7 (checked).
 
 HOW IT WAS FOUND. A search of 100 trials (study gadapt-067-nonseparable-20d-2000-shifted-area of gadapt_hyperparameter_optimization, 20
 random start trials, --search-space full7, gadapt 0.6.7), with 8 runs per function and trial. full7 is full6 (only configurations that use

@@ -4,8 +4,8 @@ functions (use cases 4 5 6 7 8 11 13 14 15 16, --function_transform shifted_rota
 (40,000 evaluations). `--gadapt_config auto` chooses it instead of rotated_functions when a rotated function runs with 20 variables (see
 config_selection); with other numbers of variables auto keeps rotated_functions.
 
-Needs gadapt >= 0.6.2 ("adaptive_step"). Validated with gadapt 0.6.7. It uses none of the options that 0.6.7 added, so it runs the same
-with 0.6.6 (requirements.txt): with them off, 0.6.7 gives the same seeded runs as before.
+Needs gadapt >= 0.6.2 ("adaptive_step"). Validated with gadapt 0.6.7. It uses none of the options that 0.6.7 and 0.6.8 added, so it
+runs the same with 0.6.8 (requirements.txt): with them off, 0.6.8 gives the same seeded runs as 0.6.7 (checked).
 
 HOW IT WAS FOUND. A search of 100 trials (study gadapt-067-all-20d-2000-shifted-rotated-area of gadapt_hyperparameter_optimization, 20
 random start trials, --search-space full7, gadapt 0.6.7), with 4 runs per function and trial. full7 is full6 (only configurations that use

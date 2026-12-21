@@ -498,7 +498,7 @@ with a population of 64 and its default operators / the 50-variable configuratio
 non-separable and rotated ones come from a second, shorter search with gadapt 0.6.7, warm-started from the first 2,000-per-variable search,
 which also tried the two options 0.6.7 added to `adaptive_step` (a target success rate that follows the cost diversity, and the choice of
 the variables by their learned step width). Neither option helped, and neither configuration uses them, so both run the same with gadapt
-0.6.6. The separable one comes from a third, longer search with gadapt 0.6.7 (400 trials) that only allowed configurations with three
+0.6.8 (requirements.txt), which gives the same seeded runs as 0.6.7 with its new option off. The separable one comes from a third, longer search with gadapt 0.6.7 (400 trials) that only allowed configurations with three
 diversity rules (the decision variables mutated by cost or columnar diversity, the candidate solutions to mutate chosen by parent
 diversity, their number set by cost or columnar diversity) and no `adaptive_step`. The previous `_20d` configuration in each row is the one
 from the first 2,000-per-variable search:

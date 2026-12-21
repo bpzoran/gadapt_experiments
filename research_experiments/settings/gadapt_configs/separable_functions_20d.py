@@ -4,9 +4,9 @@ High-Conditioned Elliptic and Levy (use cases 4 6 11 15 16), shifted, with a bud
 `--gadapt_config auto` chooses it instead of separable_functions when a separable function runs with 20 variables (see config_selection);
 with other numbers of variables auto keeps separable_functions.
 
-Validated with gadapt 0.6.7. It uses none of the options that 0.6.7 added, so it runs the same with 0.6.6 (requirements.txt): with them
-off, 0.6.7 gives the same seeded runs as before. It uses the decaying lower bound of the normal-distribution step, which 0.6.6 changed (a
-smaller floor and a restart of the decay), so with gadapt older than 0.6.6 it runs a little differently.
+Validated with gadapt 0.6.7. It uses none of the options that 0.6.7 and 0.6.8 added, so it runs the same with 0.6.8 (requirements.txt):
+with them off, 0.6.8 gives the same seeded runs as 0.6.7 (checked). It uses the decaying lower bound of the normal-distribution step, which
+0.6.6 changed (a smaller floor and a restart of the decay), so with gadapt older than 0.6.6 it runs a little differently.
 
 HOW IT WAS FOUND. A search of 400 trials (study gadapt-dvdiv-separable-20d-2000-shifted-area of gadapt_hyperparameter_optimization, 40
 random start trials, --search-space dvdiv-pd, gadapt 0.6.7), with 8 runs per function and trial. The dvdiv-pd space only allows
