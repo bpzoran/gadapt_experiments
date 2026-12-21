@@ -588,6 +588,19 @@ runs that stop in a local minimum of Rastrigin. The docstring of each file gives
 | PyGAD random | population 30, elite 53 %, 55 % mating by roulette wheel, blend alpha 0.72, mutation probability 0.042 | -8.73 / -8.66 / -8.49 -> **-9.00** (better on all 5 functions, mostly Rastrigin) |
 | PyGAD adaptive | population 24, elite 74 %, 80 % mating by roulette wheel, blend alpha 0.90, mutation probabilities 0.19 / 0.0036 | -8.31 / -8.26 / -8.07 -> **-8.48** (weak evidence: small margins, mostly Rastrigin) |
 
+#### Non-separable functions (`non_separable_functions_2d`)
+
+Rosenbrock, Griewank and Expanded Schaffer F6 are not solved in most runs by most configurations with 4,000 evaluations, so the means of
+those three, which count how many runs get closer, decide most of the differences.
+
+| Algorithm | `_2d` configuration | Mean log10 gap |
+|-----------|---------------------|----------------|
+| GAdapt | population 101, elite 72 %, 87 parents by tournament, BLX-alpha 1.29 with probability 0.67, 15 % of the candidate solutions mutated; number of mutated candidate solutions by cost and columnar diversity, their choice by parent diversity, the number and the choice of their variables by columnar diversity (or at random), the variables by columnar and cost diversity (or at random) | -5.39 / -5.15 / -4.92 -> **-6.03** (better than the baseline on all 5 functions; the gain is real on Rosenbrock, uncertain on Griewank) |
+| CMA-ES | population 12, sigma 0.44 | -6.21 (the common settings, which auto chose before) / -6.53 -> **-6.86** (weak evidence: the gain is Griewank, which no configuration solves) |
+| SciPy DE | popsize 5, currenttobest1bin, mutation 0.48-1.24, recombination 0.40 | -1.34 / -4.85 / -3.89 -> **-8.27** (solves four functions in most runs; SciPy's defaults -7.59) |
+| PyGAD random | population 71, elite 38 %, 70 % mating by roulette wheel, blend alpha 0.57, mutation probability 0.014 | -5.80 / -5.64 / -5.74 -> **-5.86** (no evidence: every configuration scores -5.6 to -5.9) |
+| PyGAD adaptive | population 30, elite 66 %, 63 % mating by roulette wheel, blend alpha 1.0, mutation probabilities 0.026 / 0.004 | -4.54 / -5.17 / -4.95 -> **-5.31** (weak evidence: better on 3 of 5 functions) |
+
 To run the group with them:
 
 ```bash
@@ -595,6 +608,8 @@ To run the group with them:
       --budget_mode evaluations_per_variable --evaluations_per_variable 2000 \
       --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
 ```
+
+(`--usecase 5 7 8 13 14` for the non-separable group.)
 
 ### CMA-ES configurations
 

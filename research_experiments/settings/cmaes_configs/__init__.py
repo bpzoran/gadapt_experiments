@@ -18,6 +18,8 @@ Available configurations (the names of the modules of this package):
                           used instead of separable_functions (by auto, or when it is named) when the function has 2 variables
     non_separable_functions_20d  the non-separable functions (use cases 5 7 8 13 14) with 20 variables and 2,000 evaluations per
                           variable; chosen by auto when the function has 20 variables (there is no non_separable_functions)
+    non_separable_functions_2d  the non-separable functions (use cases 5 7 8 13 14) with 2 variables and 2,000 evaluations per
+                          variable; chosen by auto when the function has 2 variables (there is no non_separable_functions)
     rotated_functions_20d  the ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16), with 20 variables and
                           2,000 evaluations per variable; chosen by auto when the function has 20 variables (there is no rotated_functions)
 """

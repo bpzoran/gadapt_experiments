@@ -28,6 +28,8 @@ Available configurations (the names of the modules of this package):
     non_separable_functions  optimized for the non-separable functions: Rosenbrock, Ackley, Griewank, Schwefel 1.2, Expanded Schaffer F6 (use cases 5 7 8 13 14)
     non_separable_functions_20d  the non-separable functions (use cases 5 7 8 13 14) with 20 variables and 2,000 evaluations per variable;
                           used instead of non_separable_functions (by auto, or when it is named) when the function has 20 variables
+    non_separable_functions_2d  the non-separable functions (use cases 5 7 8 13 14) with 2 variables and 2,000 evaluations per variable;
+                          used instead of non_separable_functions (by auto, or when it is named) when the function has 2 variables
     rotated_functions     optimized for the shifted and rotated functions, all six scalable ones (use cases 4 5 6 7 8 11)
     rotated_functions_20d  the ten scalable functions, shifted and rotated (use cases 4 5 6 7 8 11 13 14 15 16), with 20 variables and
                           2,000 evaluations per variable; used instead of rotated_functions (by auto, or when it is named) when the
