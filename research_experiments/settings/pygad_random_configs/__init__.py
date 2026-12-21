@@ -12,7 +12,8 @@ not name the functions to run: the functions are chosen by the run file (`USE_CA
 
 A function with n variables gets the module `<name>_<n>d` instead of `<name>` where it exists (with 20 variables `separable_functions_20d`
 instead of `separable_functions`, `non_separable_functions_20d` instead of `non_separable_functions` and `rotated_functions_20d` instead of
-`rotated_functions`), whether auto chose it or it was named.
+`rotated_functions`; with 2 variables `separable_functions_2d`, tuned for 2 variables and 2,000 evaluations per variable), whether auto
+chose it or it was named.
 
 Available configurations (the names of the modules of this package): see the table in the README.
 """
