@@ -4,52 +4,55 @@ functions (use cases 4 5 6 7 8 11 13 14 15 16, --function_transform shifted_rota
 (40,000 evaluations). `--gadapt_config auto` chooses it instead of rotated_functions when a rotated function runs with 20 variables (see
 config_selection); with other numbers of variables auto keeps rotated_functions.
 
-Needs gadapt >= 0.6.2 ("adaptive_step"). Validated with gadapt 0.6.7. It uses none of the options that 0.6.7 and 0.6.8 added, so it
-runs the same with 0.6.8 (requirements.txt): with them off, 0.6.8 gives the same seeded runs as 0.6.7 (checked).
+Needs gadapt >= 0.6.10 (learned_coordinates_probability). Validated with gadapt 0.6.10.
 
-HOW IT WAS FOUND. A search of 100 trials (study gadapt-067-all-20d-2000-shifted-rotated-area of gadapt_hyperparameter_optimization, 20
-random start trials, --search-space full7, gadapt 0.6.7), with 4 runs per function and trial. full7 is full6 (only configurations that use
-AT LEAST ONE DIVERSITY MUTATION RULE, the rules of the GAdapt README, no parameter that does not change the run) with the two options that
-gadapt 0.6.7 added to "adaptive_step": a target success rate that follows the cost diversity (adaptive_step_min_success_rate) and the
-selection of the decision variables by their learned step width ("adaptive_step" in candidate_solution_mutation_selection). It started from
-the three configurations validated in the earlier search with the same budget (gadapt-all-20d-2000-shifted-rotated-area, gadapt 0.6.4) and
-from the configuration it replaces with the new options added. The new selection looked better in the search, but the two validated
-configurations that use it (-2.06 and -2.33) were worse than the replaced one; this configuration uses neither option. The score was the
-AREA score: a run that reaches a gap of 1e-8 counts as a gap of 1e-8 x A, where A (0 to 1) is the area under its convergence curve (the
+HOW IT WAS FOUND. A search of 100 trials (study gadapt-0610-all-20d-2000-shifted-rotated-area of gadapt_hyperparameter_optimization, 20
+random start trials, --search-space full8, gadapt 0.6.10), with 4 runs per function and trial. full8 is full7 (only configurations that
+use AT LEAST ONE DIVERSITY MUTATION RULE, the rules of the GAdapt README, no parameter that does not change the run) with the learned
+coordinates and the arithmetic crossover of gadapt 0.6.10 and the "adaptive_step" mutation rate of the decision variables. It started from
+the three configurations validated in the earlier search (gadapt-067-all-20d-2000-shifted-rotated-area) and from the configuration it
+replaces with the new options added. The search used its own shifts and rotations, not the published ones of this project. The score was
+the AREA score: a run that reaches a gap of 1e-8 counts as a gap of 1e-8 x A, where A (0 to 1) is the area under its convergence curve (the
 log10 of the best gap so far, clipped to [1e-8, 1e2], over the budget, normalized); a run that does not reach 1e-8 keeps its final gap.
-This is trial 91, the best of the three configurations validated (-2.06 to -2.81).
+This is trial 90, the best of the three configurations validated (-2.64 to -3.51).
 
-Its diversity rules: the number of candidate solutions to mutate is set by the variable columnar diversity of the population or at random
-("strict"); the crossover probability follows the cost diversity of the population (between 0.39 and 0.95). The decision variables are
-mutated by "adaptive_step" (a step size that grows after successful mutations and shrinks after failed ones; it is not a diversity rule),
-with a random share of 0.10.
+The learned coordinates matter most: the 12 best trials all use them, with a probability of 0.62 to 0.79, together with the target success
+rate that follows the cost diversity. Adding them (0.5) to the replaced configuration without tuning it again gives less than half of the
+gain below. The arithmetic crossover and the "adaptive_step" mutation rate are in none of the best trials (tried in only 5 and 6).
 
-VALIDATION on fresh seeds, 10 runs per function, the mean log10 of the (area) gap: -2.81 for this configuration, -2.51 for the
-configuration it replaced (the earlier search with the same budget), -2.05 for rotated_functions (tuned for 50 variables and 800
-evaluations per variable; validated with gadapt 0.6.4 on the same seeds) and -0.05 for GAdapt with a population of 64 and the default
-operators; better than the default on all 10 functions (Wilcoxon p = 0.002). Mean log10 gap per function:
+Its diversity rules: the number of candidate solutions to mutate is set by the variable columnar diversity, at random or "strict" (one of
+the three, chosen at random); the crossover probability follows the variable columnar diversity (between 0.36 and 0.99) or is fixed (0.93);
+the target success rate of "adaptive_step" follows the cost diversity (from 0.2 down to 0.013). "adaptive_step" itself and the learned
+coordinates are not diversity rules: they learn from successful mutations.
 
-    function                      default      rotated_functions     replaced (2,000/variable)      this configuration
-    Sphere                        -7.13        -8.91                 -8.62                          -8.60
-    Rastrigin                     +1.39        +1.24                 +1.17                          +1.17    (about 16: not solved)
-    Styblinski-Tang               +0.70        +0.48                 -2.61                          -6.44    (median 4e-9: mostly solved)
-    High-Conditioned Elliptic     +6.31        +6.36                 +6.33                          +6.04    (about 1e6: not solved)
-    Levy                          +0.41        -5.02                 -5.28                          -4.78    (median 3e-6: not to 1e-8)
-    Rosenbrock                    -1.94        -1.50                 -2.21                          -2.32    (about 0.008: not solved)
-    Ackley                        -1.16        -8.69                 -8.43                          -8.15
-    Griewank                      -2.25        -6.90                 -8.34                          -7.80
-    Schwefel 1.2                  +2.32        +1.53                 +2.12                          +2.01    (about 130: not solved)
-    Expanded Schaffer F6          +0.83        +0.86                 +0.83                          +0.80    (about 7: not solved)
+VALIDATION on fresh seeds, 10 runs per function, the mean log10 of the (area) gap: -3.51 for this configuration, -2.81 for the
+configuration it replaced, -3.03 for the replaced one with learned coordinates (0.5) and -0.03 for GAdapt with a population of 64 and the
+default operators; better than the default on 9 of 10 functions (Wilcoxon p = 0.004).
 
-WEAK EVIDENCE against the replaced configuration: the gain in the mean is Styblinski-Tang, where a run either finds the global minimum or
-stops in a local one, and most runs found it here (median 4e-9, against 14). On the other functions it is better on 4 (Elliptic,
-Rosenbrock, Schwefel 1.2, Expanded Schaffer F6, by small margins and none solved), worse on 4 (Sphere a little; Levy, Ackley, Griewank) and
-equal on Rastrigin. Against rotated_functions it is better on Styblinski-Tang, Griewank, Rosenbrock and Elliptic, and worse on Sphere,
-Levy, Ackley and Schwefel 1.2.
+FINAL TEST on the published shifts and rotations of this project, which the search did not use: 20 other seeds per function, paired, the
+mean log10 of the final gap (not below 1e-8): -3.26 against -2.13 for the replaced configuration, better in 19 of the 20 seeds
+(p = 0.00001). Mean log10 gap per function:
 
-The configuration: a population of 111, of which 82 are kept (elite 74 %); 27 parents chosen at random from all the evaluated candidate
-solutions, BLX-alpha crossover with alpha 0.28; two thirds of the candidate solutions mutated (67 %), 5 % of their decision variables, with
-a first step of "adaptive_step" of 1.96 of the range; a saturation reset after 2078 generations without a better minimal cost.
+                                  validation (area)             final test (final gap)
+    function                      default  replaced  this       replaced  this    seeds better / worse
+    Sphere                        -6.97    -8.60     -8.67      -8.00     -8.00   0 / 0     (about 22 % fewer evaluations to 1e-8)
+    Rastrigin                     +1.39    +1.17     +1.36      +1.17     +1.38   1 / 19    (about 23: not solved)
+    Styblinski-Tang               +0.70    -6.44     -2.61      -1.00     -0.46   8 / 9     (4 of 20 runs solved, 5 before)
+    High-Conditioned Elliptic     +6.31    +6.04     +5.33      +6.24     +5.43   20 / 0    (about 3e5: not solved)
+    Levy                          +0.41    -4.78     -6.95      -4.92     -7.30   18 / 2    (18 of 20 runs solved, none before)
+    Rosenbrock                    -1.94    -2.32     -4.58      -2.86     -4.99   20 / 0    (about 1e-5: not to 1e-8)
+    Ackley                        -1.12    -8.15     -8.46      -7.89     -8.00   12 / 0
+    Griewank                      -2.21    -7.80     -7.25      -6.80     -7.41   4 / 1     (18 of 20 runs solved, 16 before)
+    Schwefel 1.2                  +2.32    +2.01     -4.09      +1.96     -4.13   20 / 0    (about 5e-5: not to 1e-8)
+    Expanded Schaffer F6          +0.84    +0.80     +0.86      +0.80     +0.84   7 / 13    (about 7: not solved)
+
+STRONG EVIDENCE of a gain on Schwefel 1.2, Rosenbrock, Levy and High-Conditioned Elliptic. It is a little WORSE on Rastrigin
+(p < 0.0001) and Expanded Schaffer F6 (p = 0.036), which no configuration solves. There is no evidence of a difference on Styblinski-Tang
+and Griewank, where a run either finds the global minimum or stops in a local one. A run takes about 20 % longer.
+
+The configuration: a population of 185, of which 123 are kept (elite 67 %); 60 parents chosen at random from them, BLX-alpha crossover
+with alpha 0.18; 69 % of the candidate solutions mutated, 79 % of these by the crossover and mutation along the learned coordinates, the
+others by "adaptive_step" in up to 45 % of their decision variables; a saturation reset after 4 generations without a better minimal cost.
 
 Not validated for other numbers of variables, other budgets, or functions that are not rotated. The population size differs from the
 common one (--population_size, 64), so GAdapt does not share its population size with the other strategies.
@@ -60,34 +63,36 @@ common one (--population_size, 64), so GAdapt does not share its population size
 USE_CASES = [4, 5, 6, 7, 8, 11, 13, 14, 15, 16]
 
 GADAPT_PARAMETERS = dict(
-    population_size=111,
-    keep_elitism_percentage=74.20,
-    number_of_crossover_parents=27,
-    percentage_of_mutation_candidate_solutions=67.21,
-    percentage_of_mutation_decision_variables=5.044,
+    population_size=185,
+    keep_elitism_percentage=66.68,
+    number_of_crossover_parents=60,
+    percentage_of_mutation_candidate_solutions=69.17,
+    percentage_of_mutation_decision_variables=44.85,
     population_mutation_rate="variable_columnar_diversity, random, strict",
     population_mutation_selection="random",
     candidate_solution_mutation_rate="random",
-    candidate_solution_mutation_selection="random",
+    candidate_solution_mutation_selection="random, adaptive_step",
     decision_variable_mutation="adaptive_step",
-    adaptive_step_random_probability=0.1043,
+    adaptive_step_random_probability=0.1293,
+    adaptive_step_min_success_rate=0.01274,   # the target success rate falls from 0.2 to this as the cost diversity falls (gadapt >= 0.6.7)
+    learned_coordinates_probability=0.7893,   # crossover and mutation along learned coordinates (gadapt >= 0.6.10)
     parent_selection="random",
-    parent_pool="evaluated",
+    parent_pool="survivors",
     parent_diversity_mutation_candidate_solution_sampling="roulette_wheel",
     must_mutate_for_same_parents=True,
     variable_columnar_diversity_mutation_decision_variable_sampling="roulette_wheel",
     normal_distribution_mutation_min_std_dev=0.001,
-    normal_distribution_mutation_max_std_dev=1.958,   # the largest (and first) step width of "adaptive_step", a fraction of the range
+    normal_distribution_mutation_max_std_dev=2.974,   # the largest (and first) step width of "adaptive_step", a fraction of the range
     normal_distribution_mutation_min_std_dev_decay_generations=None,
-    mutation_focus_generations=1.0,
-    mutation_focus_exploration_probability=0.4259,
+    mutation_focus_generations=None,
+    mutation_focus_exploration_probability=0.1,
     crossover="blx",
-    crossover_blx_alpha=0.2831,
-    crossover_probability_method="cost_diversity",
-    crossover_probability=0.5,
-    crossover_min_probability=0.3902,
-    crossover_max_probability=0.9507,
-    saturation_to_reset=2078,
+    crossover_blx_alpha=0.1849,
+    crossover_probability_method="variable_columnar_diversity, fixed",
+    crossover_probability=0.9318,
+    crossover_min_probability=0.3572,
+    crossover_max_probability=0.9928,
+    saturation_to_reset=4,
     immigration_number=0,
     ensure_unique_individuals=False,
 )

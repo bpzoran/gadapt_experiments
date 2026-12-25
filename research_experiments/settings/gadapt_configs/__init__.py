@@ -24,7 +24,7 @@ Available configurations (the names of the modules of this package):
                           non_separable_functions (by auto, or when non_separable_functions is named) when the function has 20 variables (needs gadapt >= 0.6.4)
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
     rotated_functions_20d  the same functions with 20 variables and 2,000 evaluations per variable; chosen instead of
-                          rotated_functions (by auto, or when rotated_functions is named) when the function has 20 variables
+                          rotated_functions (by auto, or when rotated_functions is named) when the function has 20 variables (needs gadapt >= 0.6.10)
 
 Every configuration sets all the TUNED_PARAMETERS (a missing or a misspelled one is an error; `population_mutation` and
 `candidate_solution_mutation` may be replaced by `population_mutation_rate` and `candidate_solution_mutation_rate` of gadapt >= 0.6); the options of FIXED_OPTIONS and
@@ -96,6 +96,10 @@ OPTIONAL_OPTIONS = (
     "parent_pool",                     # "survivors" (default) or "evaluated": the candidate solutions the parents are chosen from
     # gadapt >= 0.6.2
     "adaptive_step_random_probability",  # with decision_variable_mutation "adaptive_step": the share of values drawn anywhere in the range
+    # gadapt >= 0.6.7
+    "adaptive_step_min_success_rate",  # with "adaptive_step": its target success rate follows the cost diversity, down to this value; None = off
+    # gadapt >= 0.6.10
+    "learned_coordinates_probability",  # how often a mutated candidate solution uses the learned coordinates (continuous variables); 0 = off
 )
 
 DEFAULT_GADAPT_CONFIG = "all_functions"

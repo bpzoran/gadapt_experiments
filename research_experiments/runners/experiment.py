@@ -179,7 +179,8 @@ class Experiment:
             raise RuntimeError(
                 f"The GAdapt configuration sets saturation_to_reset, which needs gadapt>=0.5.7 (gadapt {_installed_gadapt_version()} is "
                 f"installed in {sys.executable}). Install it in that environment: pip install -r requirements.txt")
-        for option, release in (("adaptive_step_random_probability", "0.6.2"), ("parent_pool", "0.6.1"),
+        for option, release in (("learned_coordinates_probability", "0.6.10"), ("adaptive_step_min_success_rate", "0.6.7"),
+                                ("adaptive_step_random_probability", "0.6.2"), ("parent_pool", "0.6.1"),
                                 ("population_mutation_rate", "0.6.0")):
             if options.get(option) is not None and option not in inspect.signature(GA.__init__).parameters:
                 raise RuntimeError(
