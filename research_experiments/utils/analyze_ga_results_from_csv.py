@@ -33,6 +33,7 @@ import math
 import numpy as np
 import pandas as pd
 
+from research_experiments.utils.data_aggregation import minima_are_equal
 from research_experiments.utils.export_run_level_data import export_run_level_outputs
 from research_experiments.utils.significance import (
     friedman_test_suite,
@@ -41,7 +42,9 @@ from research_experiments.utils.significance import (
 )
 
 def adjusted_fitness_improvement(f_first, f_base, f_div):
-    """AFI (%) = ((f_base - f_div) / (f_first - f_div)) * 100"""
+    """AFI (%) = ((f_base - f_div) / (f_first - f_div)) * 100; 0 when f_base and f_div are equal up to rounding"""
+    if minima_are_equal(f_base, f_div):
+        return 0.0
     denom = f_first - f_div
     if denom == 0:
         return np.nan

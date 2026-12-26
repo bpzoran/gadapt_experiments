@@ -92,6 +92,14 @@ def aggregate_convergence(
 # -------- Gap-to-optimum convergence with carried-forward runs ----------------
 GAP_FLOOR = 1e-16
 
+# two average minima that differ by no more than this, relative to the larger of them (absolute below 1), are the same value
+# up to floating-point rounding: their AFI is 0, shown as "equal" in the plots
+AFI_EQUAL_TOLERANCE = 1e-12
+
+
+def minima_are_equal(f_base: float, f_div: float) -> bool:
+    return abs(f_base - f_div) <= AFI_EQUAL_TOLERANCE * max(1.0, abs(f_base), abs(f_div))
+
 # Known global minima (f*). Styblinski-Tang has its minimum subtracted (functions/styblinski_tang.py), so its f* is 0 too.
 _ZERO_OPTIMUM_FUNCTIONS = ("ackley", "beale", "booth", "expanded_schaffer_f6", "griewank", "high_conditioned_elliptic",
                            "himmelblau", "levy", "rastrigin", "rosenbrock", "schwefel_1_2", "sphere", "styblinski")

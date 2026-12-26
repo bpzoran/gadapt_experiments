@@ -112,7 +112,7 @@ For each use case, the following are recorded and aggregated over the runs (the 
 
 The diversity mutation is also compared with each baseline through relative measures (`output/rel_improvements_*.csv`):
 
-- **AFI %** (Adjusted Fitness Improvement): the improvement in average fitness, scaled by the fitness range between the first generation and the baseline's final result. It is not a plain percentage difference, which becomes unstable when both values are small.
+- **AFI %** (Adjusted Fitness Improvement): the improvement in average fitness, scaled by the fitness range between the first generation and the baseline's final result. It is not a plain percentage difference, which becomes unstable when both values are small. It is 0 (shown as "equal" in the plots) when the two average minima differ by at most `1e-12 × max(1, |baseline|, |diversity|)`, that is, only by floating-point rounding.
 - **Generations Δ%**, **REC Δ%** and **AUCC Δ%**: the relative reduction of the average number of generations, of REC and of AUCC. Positive values mean faster or more efficient convergence than the baseline.
 - **SD SPC %** (Standard Deviation Symmetric Percent Change): the relative reduction of the variability of the final fitness. A symmetric formulation avoids instability when a denominator is close to zero. Positive values mean more stable optimization than the baseline.
 
@@ -335,7 +335,7 @@ Outputs in these modes: `final_results_*.csv` has `Budget mode`, `Evaluation bud
 `Average time (s)` (the last two also in the `generations` mode, where the evaluations are empty); `runs_*.csv` has the cumulative
 `evaluations` of every point of a run; `run_stats_*.csv` has evaluations, wall-clock time (optimisation only), generations and CMA-ES restarts per run;
 `per_run_min_fitness.csv` has `evaluations` and `time_seconds`. Plots have function evaluations on the x-axis from 0 to B, the budget in the
-title and as a vertical line, and the early-convergence window (and the REC / "fitness after n" metrics) is the first 25% of the budget.
+title, and the early-convergence window of the REC / "fitness after n" metrics is the first 25% of the budget.
 Runs are aggregated on 200 evaluation checkpoints (best cost at or before each one). `saturation_generations` is 0 in these modes.
 The CMA-ES start is a uniformly random point in **all** modes (`--cmaes_center_start true` restores the centre of the bounds).
 
@@ -848,27 +848,24 @@ finished yet") and updated when it ends, so a failed or interrupted execution st
 
 ### Convergence plots
 
-Each experiment gets a convergence plot (`<experiment>.png`, 300 dpi) and a
-`_counts.png` diagnostic. All plots share the same image size, axes size and x-axis
+Each experiment gets a convergence plot (`<experiment>.png`, 300 dpi). All plots share the same image size, axes size and x-axis
 range (`0..number_of_generations`), so they can be compared directly; extra text such
 as the "Avg gen" labels is placed outside the axes box instead of resizing it.
 
-Every plot states the number of runs behind it: the convergence plots and the `_counts.png` diagnostic show "Runs: N" (top right), and the
+The convergence plots do not print the number of runs; the
 summary charts in `output/charts_standard` and `output/charts_custom` show "Runs per function and strategy: N" under the title.
 
 - **Curves** show the mean best-so-far fitness over **all** runs at each generation.
   A run that stops early keeps its final value for the rest of the range, so the end of
   each curve equals the average minimum fitness in `final_results_*.csv`. (Averaging only
   the runs still running would let early-stopping runs drop out and make a strategy's
-  tail look better than it is.) The `_counts.png` plot shows how many runs are still
-  running at each generation.
+  tail look better than it is.)
 - **Y axis** is the gap to the optimum, `f − f*`, on a log scale, clipped at a floor of
   `1e-16` so runs that reach the optimum exactly can be drawn. `f*` is known for the
   benchmark functions (0, or −39.16616570377142 × *d* for Styblinski–Tang). For functions
   without a known optimum the gap is measured from the best value found in any run and
   the axis is labelled "Gap to best found".
-- **Grey shading** marks the window used for the Relative Early Convergence (REC)
-  metric; **dashed vertical lines** mark each strategy's average number of generations,
+- **Dashed vertical lines** mark each strategy's average number of generations,
   labelled with the same `avg_generations` value reported in `final_results_*.csv`.
 - **AFI box** in the corner gives the Adjusted Fitness Improvement of the diversity
   mutation against each baseline.

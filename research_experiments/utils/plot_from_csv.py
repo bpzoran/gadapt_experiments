@@ -131,7 +131,7 @@ def combine_per_function(plot_paths: list[str],outdir: str, budget_rules: dict[s
     groups: dict[tuple[str, str], list[tuple[int, str]]] = defaultdict(list)
     for path in plot_paths:
         base = os.path.basename(path)
-        if not base.lower().endswith(".png") or base.endswith("_counts.png"):
+        if not base.lower().endswith(".png"):
             continue
         m = _NAME_RE.match(base[:-len(".png")])
         if m and m["sat"] is not None:
