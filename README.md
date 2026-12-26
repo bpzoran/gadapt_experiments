@@ -567,6 +567,64 @@ per variable -> the new one):
 
 Every tuned configuration was better than the common settings on every function (Wilcoxon p = 0.0625 with 5 functions, 0.002 with 10).
 
+### Configurations for 2 variables
+
+For 2 variables every algorithm has `<name>_2d` configurations, which `auto` chooses when a function runs with 2 variables. They were
+tuned for 2,000 evaluations per variable (4,000 evaluations), the same way as the 20-variable ones (area score, 8 runs per function and
+trial on separable and non-separable functions, 4 on rotated ones; the top 3 trials validated on fresh seeds with 10 runs per function),
+starting from the validated 20-variable configurations and from what `auto` chose for 2 variables before. GAdapt was tuned only among
+configurations that use at least one diversity mutation rule and do not use `adaptive_step`. PyGAD could use the experiments' blend
+crossover. Mean log10 gap: the baseline of each search / what `auto` chose for 2 variables before / the 20-variable configuration -> the
+new one. With 2 variables most configurations solve every function in most runs, so the differences are mostly in how fast, plus the few
+runs that stop in a local minimum of Rastrigin. The docstring of each file gives the details.
+
+#### Separable functions (`separable_functions_2d`)
+
+| Algorithm | `_2d` configuration | Mean log10 gap |
+|-----------|---------------------|----------------|
+| GAdapt | population 22, elite 16 %, 2 parents by tournament, blending with probability 0.97, 64 % of the candidate solutions mutated; number of mutated candidate solutions by cost diversity, their choice by parent diversity, their variables by columnar and cost diversity (each also at random) | -8.82 / -9.17 / -9.26 -> **-9.36** (faster on 4 of 5 functions, a little slower on Rastrigin) |
+| CMA-ES | population 10, sigma 0.29 | -8.83 / -7.54 / -8.58 -> **-8.92** (no evidence against the cmaes defaults, population 12 and sigma 0.3, which scored -9.09: the difference is a few Rastrigin runs) |
+| SciPy DE | popsize 3, currenttobest1bin, mutation 0.28-1.34, recombination 0.29 | -2.48 / -1.85 / -1.62 -> **-9.20** (the configurations with popsize 1 leave DE too small a population with 2 variables; SciPy's defaults -8.95) |
+| PyGAD random | population 30, elite 53 %, 55 % mating by roulette wheel, blend alpha 0.72, mutation probability 0.042 | -8.73 / -8.66 / -8.49 -> **-9.00** (better on all 5 functions, mostly Rastrigin) |
+| PyGAD adaptive | population 24, elite 74 %, 80 % mating by roulette wheel, blend alpha 0.90, mutation probabilities 0.19 / 0.0036 | -8.31 / -8.26 / -8.07 -> **-8.48** (weak evidence: small margins, mostly Rastrigin) |
+
+#### Non-separable functions (`non_separable_functions_2d`)
+
+Rosenbrock, Griewank and Expanded Schaffer F6 are not solved in most runs by most configurations with 4,000 evaluations, so the means of
+those three, which count how many runs get closer, decide most of the differences.
+
+| Algorithm | `_2d` configuration | Mean log10 gap |
+|-----------|---------------------|----------------|
+| GAdapt | population 101, elite 72 %, 87 parents by tournament, BLX-alpha 1.29 with probability 0.67, 15 % of the candidate solutions mutated; number of mutated candidate solutions by cost and columnar diversity, their choice by parent diversity, the number and the choice of their variables by columnar diversity (or at random), the variables by columnar and cost diversity (or at random) | -5.39 / -5.15 / -4.92 -> **-6.03** (better than the baseline on all 5 functions; the gain is real on Rosenbrock, uncertain on Griewank) |
+| CMA-ES | population 12, sigma 0.44 | -6.21 (the common settings, which auto chose before) / -6.53 -> **-6.86** (weak evidence: the gain is Griewank, which no configuration solves) |
+| SciPy DE | popsize 5, currenttobest1bin, mutation 0.48-1.24, recombination 0.40 | -1.34 / -4.85 / -3.89 -> **-8.27** (solves four functions in most runs; SciPy's defaults -7.59) |
+| PyGAD random | population 71, elite 38 %, 70 % mating by roulette wheel, blend alpha 0.57, mutation probability 0.014 | -5.80 / -5.64 / -5.74 -> **-5.86** (no evidence: every configuration scores -5.6 to -5.9) |
+| PyGAD adaptive | population 30, elite 66 %, 63 % mating by roulette wheel, blend alpha 1.0, mutation probabilities 0.026 / 0.004 | -4.54 / -5.17 / -4.95 -> **-5.31** (weak evidence: better on 3 of 5 functions) |
+
+#### Rotated functions (`rotated_functions_2d`)
+
+All ten functions, shifted and rotated. The rotated High-Conditioned Elliptic is solved only by SciPy DE and CMA-ES; Griewank is
+solved in most runs only by DE, and Expanded Schaffer F6 by none (DE gets closest).
+
+| Algorithm | `_2d` configuration | Mean log10 gap |
+|-----------|---------------------|----------------|
+| GAdapt | population 112, elite 58 %, 22 parents by tournament, blending with probability 0.80, 17 % of the candidate solutions and 89 % of their variables mutated, saturation reset after 2 generations; their choice by parent diversity (or at random), their variables by cost diversity | -5.84 / -5.77 / -5.45 -> **-6.36** (better than what auto chose before on 9 of 10 functions; Rosenbrock now solved in most runs) |
+| CMA-ES | population 8, sigma 0.48 | -7.43 (the common settings, which auto chose before) / -7.64 -> **-7.91** (small margins; the cmaes defaults -7.73, the difference mostly Griewank) |
+| SciPy DE | popsize 12, rand1exp, mutation 0.48-0.63, recombination 0.95 | -1.53 / -4.03 / -7.50 -> **-8.52** (solves nine functions in most runs; SciPy's defaults -7.62) |
+| PyGAD random | population 137, elite 68 %, 72 % mating by roulette wheel, blend alpha 0.072, mutation probability 0.018 | -5.76 / -5.94 / -5.53 -> **-6.29** (weak evidence: mostly Rastrigin and Griewank) |
+| PyGAD adaptive | population 48, elite 42 %, 75 % mating by roulette wheel, blend alpha 0.42, mutation probabilities 0.16 / 0.003 | -5.27 / -4.86 / -5.22 -> **-5.76** (better than the baseline on 9 of 10 functions, mostly Rastrigin and Ackley) |
+
+To run the group with them:
+
+```bash
+./run --usecase 4 6 11 15 16 --variable_numbers 2 --function_transform shifted \
+      --budget_mode evaluations_per_variable --evaluations_per_variable 2000 \
+      --pygad_random_mutation_enabled true --pygad_adaptive_mutation_enabled true
+```
+
+(`--usecase 5 7 8 13 14` for the non-separable group; `--usecase 4 5 6 7 8 11 13 14 15 16 --function_transform shifted_rotated` for the
+rotated one.)
+
 ### CMA-ES configurations
 
 Without a configuration (`--cmaes_config none`) CMA-ES uses the common `--population_size` (64) and `--cmaes_sigma_fraction` (0.3); with the default `auto` it does so for every function except the separable ones and, with 20 variables, the non-separable and the rotated ones. `--cmaes_config` (run files: `CMAES_CONFIG`)

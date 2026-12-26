@@ -7,3 +7,4 @@ gadapt==0.6.10
 matplotlib==3.11.2
 cmaes==0.13.1
 cloudpickle==3.1.3
+coco-experiment==2.8.4
