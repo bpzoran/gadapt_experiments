@@ -40,8 +40,12 @@ WHERE THE GAIN COMES FROM. Not from the directional diversity. In the second tes
 solved; better than with it in 78 of 100 pairs, by solving sooner; only Griewank was worse, 8 runs solved against 10). Without the learned
 coordinates it scored -2.96 (28 solved, no run of Rosenbrock or Schwefel 1.2), and without both -2.77. So the gain over the older
 configurations on Rosenbrock and Schwefel 1.2 comes from the learned coordinates, which are not a diversity rule. This
-configuration is therefore no evidence that the directional diversity helps here; its other diversity rules were not tested one by one.
+configuration is therefore no evidence that the directional diversity helps here.
 (Its other settings were tuned with the learned coordinates on.)
+
+With EVERY diversity rule off (also the cost and columnar rules and the diversity-driven crossover probability; nothing tuned again) it
+is a little better: -6.62 against -6.31, 73 against 70 runs solved, better in 85 of 100 pairs. At 50 variables the diversity rules of
+this configuration do not help.
 
 The configuration: a population of 28, about a quarter of it kept; 2 crossover parents taken from the top down, blending crossover; a
 saturation reset after 565 generations without a better minimal cost; no immigration.

@@ -475,7 +475,8 @@ validated. To keep the other file there, name it by path (`--gadapt_config resea
 Mean log10 area gap on fresh seeds (lower is better): -0.72 with GAdapt's defaults -> **-6.61** (10 runs per function). Against
 `non_separable_functions` on other seeds (20 runs per function): -3.29 -> **-6.31**, 70 against 27 runs solved of 100. The gain comes
 from the learned coordinates, which are not a diversity rule: without them the configuration scores -2.96, while without the directional
-diversity it scores -6.22. The docstring of the file gives the details.
+diversity it scores -6.22, and with every diversity rule off -6.62: at 50 variables the diversity rules do not help. The docstring of
+the file gives the details.
 
 ### Configurations for 20 variables
 
