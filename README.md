@@ -449,7 +449,7 @@ ten required parameters (`population_size`, `keep_elitism_percentage`, `percenta
 `normal_distribution_mutation_max_std_dev`, `normal_distribution_mutation_min_std_dev_decay_generations`,
 `mutation_focus_exploration_probability`, `crossover_min_probability`, `crossover_max_probability`, `saturation_to_reset`, and, for gadapt >= 0.6,
 `population_mutation_rate`, `population_mutation_selection`, `candidate_solution_mutation_rate`, `candidate_solution_mutation_selection`,
-`crossover_probability_method`, `crossover_blx_alpha`, `parent_pool` and, for gadapt >= 0.6.2, `adaptive_step_random_probability`, for gadapt >= 0.6.7, `adaptive_step_min_success_rate`, and for gadapt >= 0.6.10, `learned_coordinates_probability` (a configuration sets either `population_mutation` / `candidate_solution_mutation` or
+`crossover_probability_method`, `crossover_blx_alpha`, `parent_pool` and, for gadapt >= 0.6.2, `adaptive_step_random_probability`, for gadapt >= 0.6.7, `adaptive_step_min_success_rate`, for gadapt >= 0.6.10, `learned_coordinates_probability`, and for gadapt >= 0.6.13, `directional_diversity_probability` (a configuration sets either `population_mutation` / `candidate_solution_mutation` or
 their `*_rate` / `*_selection` successors, not both; `rotated_functions` uses the new ones) (they are GAdapt's own argument
 names; an option that a configuration leaves out keeps GAdapt's default). The four configurations of the project set all of them. A
 configuration also defines `USE_CASES`, the list of use cases it is meant for. A missing or unknown parameter is an error. The
@@ -464,6 +464,18 @@ the shifted functions with 50 variables and 800 evaluations per variable; for ot
 meant for separable functions only (rotated functions are not separable). The configurations were found with population sizes of 6 to 22
 (the common one is 64) and by changing only a few of the decision variables per candidate solution; do not expect them to carry over to
 other budgets or numbers of variables.
+
+### GAdapt for 50 variables and 2,000 evaluations per variable
+
+For the non-separable functions (not rotated), GAdapt has `non_separable_functions_50d`, tuned for 50 variables and 2,000 evaluations per
+variable (100,000 evaluations) with gadapt 0.6.13. `auto` chooses it for every non-separable function with 50 variables, **whatever the
+budget**, so it also replaces `non_separable_functions` in 50-variable runs with 800 evaluations per variable, for which it was not
+validated. To keep the other file there, name it by path (`--gadapt_config research_experiments/settings/gadapt_configs/non_separable_functions.py`).
+
+Mean log10 area gap on fresh seeds (lower is better): -0.72 with GAdapt's defaults -> **-6.61** (10 runs per function). Against
+`non_separable_functions` on other seeds (20 runs per function): -3.29 -> **-6.31**, 70 against 27 runs solved of 100. The gain comes
+from the learned coordinates, which are not a diversity rule: without them the configuration scores -2.96, while without the directional
+diversity it scores -6.22. The docstring of the file gives the details.
 
 ### Configurations for 20 variables
 
@@ -495,22 +507,21 @@ A (0 to 1) is the normalized area under its convergence curve (the log10 of the 
 that both solve a function the faster one scores lower; a run that does not reach 1e-8 keeps its final gap (the numbers are thus not
 comparable with the fixed-target scores of the earlier tuning for 10,000 evaluations per variable). Validated on fresh seeds with 10 runs per function (mean log10 gap: GAdapt
 with a population of 64 and its default operators / the 50-variable configuration / the previous `_20d` configuration -> the new one). The
-non-separable one comes from a second, shorter search with gadapt 0.6.7, warm-started from the first 2,000-per-variable search,
-which also tried the two options 0.6.7 added to `adaptive_step` (a target success rate that follows the cost diversity, and the choice of
-the variables by their learned step width). Neither option helped there. The rotated one comes from a later search with gadapt 0.6.10
-(100 trials), which added its crossover and mutation along learned coordinates; it uses them and both options of 0.6.7. The separable and
-the non-separable one use no option newer than 0.6.7 and give the same seeded runs with 0.6.7 and 0.6.10 (requirements.txt). The separable one comes from a third, longer search with gadapt 0.6.7 (400 trials) that only allowed configurations with three
-diversity rules (the decision variables mutated by cost or columnar diversity, the candidate solutions to mutate chosen by parent
-diversity, their number set by cost or columnar diversity) and no `adaptive_step`. The previous `_20d` configuration in each row is the one
-from the first 2,000-per-variable search (rotated: from the second one):
+non-separable and the rotated one come from a later search with gadapt 0.6.13 (200 trials each, from the beginning) that always used the
+directional diversity (`directional_diversity_probability`: a mutated candidate solution is created around the better kept candidate
+solutions, spread as the kept ones are); every other rule was optional. The separable one uses no option newer than 0.6.7. It comes from a
+third, longer search with gadapt 0.6.7 (400 trials) that only allowed configurations with three diversity rules (the decision variables
+mutated by cost or columnar diversity, the candidate solutions to mutate chosen by parent diversity, their number set by cost or columnar
+diversity) and no `adaptive_step`. The directional diversity was not tried on the separable functions: it hurts the multimodal ones. The
+previous `_20d` configuration in each row is the one the new one replaced:
 
 | Functions | `_20d` configuration | Diversity rules | Mean log10 gap |
 |-----------|----------------------|-----------------|------|
 | separable | population 14, elite 28 %, 2 parents by tournament, blending with probability 0.72, 64 % of the candidate solutions and about 1 % of their variables mutated | number of mutated candidate solutions by cost diversity, their choice by parent diversity, their variables by cost diversity (each also at random) | -4.49 / -8.88 / -8.99 -> **-9.01** (weak evidence: faster on 4 of 5 functions by 0.02-0.04, slower on High-Conditioned Elliptic; every run solved; 5 of 5 functions better than the default) |
-| non-separable | population 11, elite 89 %, 6 parents from the top down, uniform crossover, 93 % of the candidate solutions and 28 % of their variables mutated by `adaptive_step`, saturation reset after 3839 generations; needs gadapt >= 0.6.4 | number of mutated candidate solutions by cost diversity, their choice by parent diversity and by variable columnar diversity (the crossover probability follows the columnar diversity, but in a range of 0.319-0.319, so it is in effect fixed) | -1.16 / -4.01 / -4.67 -> **-4.87** (better than the previous one on all 5 functions, by small margins except on Griewank and Expanded Schaffer F6) |
-| rotated | population 185, elite 67 %, 60 random parents, BLX-alpha 0.18, 69 % of the candidate solutions mutated: 79 % of them by the crossover and mutation along learned coordinates (`learned_coordinates_probability`), the others by `adaptive_step` in up to 45 % of their variables; saturation reset after 4 generations; needs gadapt >= 0.6.10 | number of mutated candidate solutions and crossover probability by variable columnar diversity, target success rate of `adaptive_step` by cost diversity | -0.03 / not validated again / -2.81 -> **-3.51** (9 of 10 functions better than the default, p = 0.004). On the published shifts and rotations, 20 paired seeds, final gap: -2.13 -> **-3.26**, better in 19 of 20 seeds; much better on Schwefel 1.2, Rosenbrock, Levy and High-Conditioned Elliptic, a little worse on Rastrigin and Expanded Schaffer F6 |
+| non-separable | population 165, about half kept, 30 roulette-wheel parents, blending crossover with probability 0.59; a mutated candidate solution is created by the directional diversity with probability 0.94; needs gadapt >= 0.6.13 | directional diversity; for the other mutated candidate solutions, their variables chosen and mutated by columnar diversity or at random; number of mutated candidate solutions by cost or columnar diversity, their choice by parent diversity | -1.18 / not validated again / -4.87 -> **-6.74** (much better on Rosenbrock and Griewank, worse on Expanded Schaffer F6, which neither solves) |
+| rotated | population 142, about three quarters kept, 106 roulette-wheel parents, blending crossover; directional diversity with probability 0.95, of the rest 86 % by learned coordinates; 1 immigrant; needs gadapt >= 0.6.13 | directional diversity; number of mutated candidate solutions by cost or columnar diversity (or at random), their choice by parent diversity, crossover probability by cost diversity | -0.03 / not validated again / -3.66 -> **-5.72** (all 10 functions better than the default, p = 0.002; mostly High-Conditioned Elliptic, Rosenbrock and Schwefel 1.2; Rastrigin and Expanded Schaffer F6 solved by neither). Not tested on the published shifts and rotations |
 
-`adaptive_step` (a one-fifth-success step size) and the learned coordinates are not diversity rules. The docstring of each file gives the details. To run GAdapt with
+`adaptive_step` (a one-fifth-success step size) and the learned coordinates are not diversity rules; the directional diversity is one. The docstring of each file gives the details. To run GAdapt with
 them:
 
 ```bash
