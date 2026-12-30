@@ -478,6 +478,12 @@ from the learned coordinates, which are not a diversity rule: without them the c
 diversity it scores -6.22, and with every diversity rule off -6.62: at 50 variables the diversity rules do not help. The docstring of
 the file gives the details.
 
+For the shifted and rotated functions, GAdapt has `rotated_functions_50d`, tuned for the same size and budget with gadapt 0.6.13; `auto`
+chooses it in the same way, in place of `rotated_functions`. Mean log10 area gap on fresh seeds: 0.87 with GAdapt's defaults -> **-2.78**
+(10 runs per function). Against `rotated_functions` on other seeds: -2.29 -> -2.84, but it is better in only 53 of 100 pairs and solves 33
+runs against 34, so this is not a reliable gain: it is much better on Levy and much worse on Rosenbrock. The directional diversity helps
+here: without it the configuration scores -1.86, and as the only diversity rule it scores -2.78.
+
 ### Configurations for 20 variables
 
 The configurations above were tuned for 50 variables and 800 evaluations per variable. For 20 variables every algorithm has its own

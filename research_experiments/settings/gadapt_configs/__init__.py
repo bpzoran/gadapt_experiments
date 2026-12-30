@@ -31,6 +31,8 @@ Available configurations (the names of the modules of this package):
     rotated_functions     optimized for the shifted and rotated functions, all ten scalable ones (use cases 4 5 6 7 8 11 13 14 15 16)
     rotated_functions_20d  the same functions with 20 variables and 2,000 evaluations per variable; chosen instead of
                           rotated_functions (by auto, or when rotated_functions is named) when the function has 20 variables (needs gadapt >= 0.6.13)
+    rotated_functions_50d  the same functions with 50 variables and 2,000 evaluations per variable; chosen instead of
+                          rotated_functions (by auto, or when rotated_functions is named) when the function has 50 variables (needs gadapt >= 0.6.13)
     rotated_functions_2d  the same functions with 2 variables and 2,000 evaluations per variable; chosen instead of
                           rotated_functions (by auto, or when rotated_functions is named) when the function has 2 variables
 
@@ -109,6 +111,8 @@ OPTIONAL_OPTIONS = (
     "adaptive_step_min_success_rate",  # with "adaptive_step": its target success rate follows the cost diversity, down to this value; None = off
     # gadapt >= 0.6.10
     "learned_coordinates_probability",  # how often a mutated candidate solution uses the learned coordinates (continuous variables); 0 = off
+    # gadapt >= 0.6.12
+    "same_parents_tolerance",          # with the "same_parents" selection: parents this close (0 to 1) count as the same
     # gadapt >= 0.6.13
     "directional_diversity_probability",  # how often a mutated candidate solution is created by the directional diversity; 0 = off
 )
